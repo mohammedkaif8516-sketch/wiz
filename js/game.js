@@ -1813,6 +1813,30 @@ class Game {
     if (this.camera.shake > 0) this.camera.shake = Math.max(0, this.camera.shake - dtBase * 28);
   }
 
+  queueLabel(ctx, text, x, y) {
+    (this._labels || (this._labels = [])).push({
+      text, x, y, fill: ctx.fillStyle, font: ctx.font, align: ctx.textAlign
+    });
+  }
+
+  flushLabels(ctx) {
+    const q = this._labels;
+    if (!q || !q.length) return;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(7, 5, 22, 0.85)';
+    for (const l of q) {
+      ctx.font = l.font;
+      ctx.textAlign = l.align;
+      ctx.strokeText(l.text, l.x, l.y);
+      ctx.fillStyle = l.fill;
+      ctx.fillText(l.text, l.x, l.y);
+    }
+    ctx.restore();
+    q.length = 0;
+  }
+
   drawWitchHutAndHatchery(ctx, t) {
     if (this.level.id !== 'level1') return;
     // Home Village Cottages
@@ -1835,7 +1859,7 @@ class Game {
         const lbl = plot.stage === 0 ? '[E] Plant Seed (5G)'
           : plot.stage < 3 ? '[E] Infuse Tree (20 Mana)'
           : (plot.harvestCooldown <= 0 ? '[E] Harvest Starfruit!' : `Ready in ${Math.ceil(plot.harvestCooldown)}s`);
-        ctx.fillText(lbl, plot.x, plot.y - (plot.stage === 3 ? 132 : 42));
+        this.queueLabel(ctx, lbl, plot.x, plot.y - (plot.stage === 3 ? 132 : 42));
       }
     }
 
@@ -1851,7 +1875,7 @@ class Game {
         ctx.fillStyle = '#d8f6ff';
         ctx.font = '700 12px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('[E] Starlight Hatchery', hs.x, hs.y - 118);
+        this.queueLabel(ctx, '[E] Starlight Hatchery', hs.x, hs.y - 118);
       }
     }
 
@@ -1880,14 +1904,14 @@ class Game {
         ctx.fillStyle = marker === '?' ? PALETTE.gold : PALETTE.lime;
         ctx.font = '800 16px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(marker, pos.x, my);
+        this.queueLabel(ctx, marker, pos.x, my);
       }
 
       if (this.mode === 'playing' && Math.hypot(this.player.x - pos.x, this.player.y - pos.y) < 68) {
         ctx.fillStyle = '#d8f6ff';
         ctx.font = '700 11.5px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`[E] Talk to ${npc.name}`, pos.x, pos.y - (marker ? 94 : 74));
+        this.queueLabel(ctx, `[E] Talk to ${npc.name}`, pos.x, pos.y - (marker ? 94 : 74));
       }
     }
 
@@ -1895,7 +1919,7 @@ class Game {
       ctx.fillStyle = '#d8f6ff';
       ctx.font = '700 12px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('[E] Brew at Witch Morwenna\'s Cauldron', cx + 10, cy - 72);
+      this.queueLabel(ctx, '[E] Brew at Witch Morwenna\'s Cauldron', cx + 10, cy - 72);
     }
   }
 
@@ -2037,7 +2061,7 @@ class Game {
         ctx.fillStyle = '#c5e8a9';
         ctx.font = '700 11px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('[E] Inspect', pr.x, pr.y - 76);
+        this.queueLabel(ctx, '[E] Inspect', pr.x, pr.y - 76);
       }
     }
 
@@ -2052,7 +2076,7 @@ class Game {
         ctx.fillStyle = hexToRgba(PALETTE.purple, 0.7);
         ctx.font = '700 10px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Tiny Gap', sb.x + sb.w / 2, sb.y - 6);
+        this.queueLabel(ctx, 'Tiny Gap', sb.x + sb.w / 2, sb.y - 6);
       }
     }
 
@@ -2160,7 +2184,7 @@ class Game {
         ctx.fillStyle = '#c8edf2';
         ctx.font = '700 12px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('[E] ' + pt.label, pt.x, pt.y - 54);
+        this.queueLabel(ctx, '[E] ' + pt.label, pt.x, pt.y - 54);
       }
     }
 
@@ -2235,6 +2259,7 @@ class Game {
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
     }
+    this.flushLabels(ctx);
     ctx.font = '800 13.5px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
     for (const ft of this.floatingTexts) {
