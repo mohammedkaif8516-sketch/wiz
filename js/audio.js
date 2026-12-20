@@ -1,12 +1,13 @@
 'use strict';
 
 // =========================================================================
-// 2. AUDIO ENGINE (WEB AUDIO API)
+// 2. AUDIO ENGINE (WEB AUDIO API — WARM, FILTERED & LIMITER-PROTECTED)
 // =========================================================================
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.master = null;
+    this.compressor = null;
     this.muted = false;
     this.padNodes = [];
     this.combo = 0;
@@ -15,15 +16,26 @@ class AudioEngine {
 
   init() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
+
+    // Soft limiter/compressor to prevent clipping when multiple sounds overlap
+    this.compressor = this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.value = -16;
+    this.compressor.knee.value = 18;
+    this.compressor.ratio.value = 6;
+    this.compressor.attack.value = 0.004;
+    this.compressor.release.value = 0.14;
+    this.compressor.connect(this.ctx.destination);
+
     this.master = this.ctx.createGain();
     this.master.gain.value = this.muted ? 0 : 0.30;
-    this.master.connect(this.ctx.destination);
+    this.master.connect(this.compressor);
+
     this.startAmbientPad();
   }
 
@@ -40,7 +52,7 @@ class AudioEngine {
     const now = this.ctx.currentTime;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 580;
+    filter.frequency.value = 540;
     filter.connect(this.master);
 
     [174.61, 220, 261.63, 329.63].forEach((freq, i) => {
@@ -49,7 +61,7 @@ class AudioEngine {
       osc.type = i % 2 === 0 ? 'sine' : 'triangle';
       osc.frequency.value = freq * 0.5;
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.042 / (i * 0.35 + 1), now + 1.6);
+      g.gain.linearRampToValueAtTime(0.04 / (i * 0.35 + 1), now + 1.6);
       osc.connect(g);
       g.connect(filter);
       osc.start(now);
@@ -57,51 +69,65 @@ class AudioEngine {
     });
   }
 
-  playTone(freq, dur = 0.2, type = 'sine', vol = 0.14, slideTo = null) {
-    if (!this.ctx || this.muted) return;
-    const now = this.ctx.currentTime;
+  playTone(freq, dur = 0.2, type = 'sine', vol = 0.14, slideTo = null, delay = 0, lowpassHz = null) {
+    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+    const start = this.ctx.currentTime + Math.max(0, delay);
+    const safeFreq = Math.max(20, freq);
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
+
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(vol, now + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(g);
+    osc.frequency.setValueAtTime(safeFreq, start);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), start + dur);
+
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(vol, start + Math.min(0.018, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    if (lowpassHz || type === 'sawtooth') {
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(lowpassHz || 820, start);
+      lp.Q.value = 0.8;
+      osc.connect(lp);
+      lp.connect(g);
+    } else {
+      osc.connect(g);
+    }
+
     g.connect(this.master);
-    osc.start(now);
-    osc.stop(now + dur + 0.02);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
   }
 
   playJump() { this.playTone(220, 0.18, 'sine', 0.11, 450); }
-  playStep() { this.playTone(90 + Math.random() * 28, 0.05, 'triangle', 0.035, 58); }
+  playStep() { this.playTone(90 + Math.random() * 28, 0.05, 'triangle', 0.032, 58); }
   playBubble() { const f = 260 + Math.random() * 190; this.playTone(f, 0.14, 'sine', 0.08, f * 1.48); }
 
   playBrewSuccess(isMasterwork = false) {
-    const notes = isMasterwork ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [440, 554.37, 659.25, 880];
-    notes.forEach((f, i) => setTimeout(() => this.playTone(f, 0.3, 'triangle', 0.11), i * 75));
+    const notes = isMasterwork ? [523.25, 659.25, 783.99, 1046.5, 1174.66] : [440, 554.37, 659.25, 880];
+    notes.forEach((f, i) => this.playTone(f, 0.28, 'triangle', 0.10, null, i * 0.075));
   }
 
   playHatchFanfare() {
     [392, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 0.34, 'triangle', 0.12), i * 80);
+      this.playTone(f, 0.32, 'triangle', 0.11, null, i * 0.08);
     });
   }
 
   playDialogueBlip(pitch = 420) {
-    this.playTone(pitch + (Math.random() - 0.5) * 60, 0.045, 'sine', 0.045);
+    this.playTone(pitch + (Math.random() - 0.5) * 50, 0.045, 'sine', 0.042);
   }
 
   playTreeGrow() {
     [330, 440, 554.37, 659.25].forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 0.28, 'sine', 0.11, f * 1.06), i * 70);
+      this.playTone(f, 0.26, 'sine', 0.10, f * 1.05, i * 0.07);
     });
   }
 
   playQuestComplete() {
-    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 0.36, 'triangle', 0.12), i * 85);
+    [523.25, 659.25, 783.99, 1046.5, 1174.66].forEach((f, i) => {
+      this.playTone(f, 0.34, 'triangle', 0.11, null, i * 0.085);
     });
   }
 
@@ -122,45 +148,50 @@ class AudioEngine {
   }
 
   playDrink() {
-    this.playTone(340, 0.12, 'sine', 0.11, 520);
-    setTimeout(() => this.playTone(540, 0.22, 'triangle', 0.11, 780), 90);
+    this.playTone(340, 0.12, 'sine', 0.10, 520, 0);
+    this.playTone(540, 0.22, 'triangle', 0.10, 760, 0.09);
   }
 
   playSpell(spellId) {
     if (spellId === 'fireBurst') {
-      this.playTone(260, 0.26, 'sawtooth', 0.11, 110);
-      setTimeout(() => this.playTone(540, 0.2, 'triangle', 0.09, 220), 40);
+      this.playTone(240, 0.24, 'sawtooth', 0.10, 105, 0, 760);
+      this.playTone(480, 0.18, 'triangle', 0.08, 210, 0.04);
     } else if (spellId === 'frostShield') {
-      this.playTone(620, 0.3, 'sine', 0.12, 960);
-      setTimeout(() => this.playTone(880, 0.25, 'triangle', 0.09, 1280), 55);
+      this.playTone(580, 0.28, 'sine', 0.11, 880, 0);
+      this.playTone(820, 0.24, 'triangle', 0.08, 1140, 0.055);
     } else if (spellId === 'vineGrab') {
-      this.playTone(300, 0.18, 'triangle', 0.11, 510);
+      this.playTone(300, 0.18, 'triangle', 0.10, 510);
     } else {
-      this.playTone(440, 0.15, 'triangle', 0.11, 840);
+      this.playTone(440, 0.15, 'triangle', 0.10, 820);
     }
   }
 
   playImpact(heavy = false) {
-    this.playTone(heavy ? 110 : 185, heavy ? 0.25 : 0.12, 'sawtooth', heavy ? 0.14 : 0.09, 48);
+    if (heavy) {
+      this.playTone(115, 0.22, 'sawtooth', 0.11, 48, 0, 620);
+      this.playTone(88, 0.20, 'sine', 0.13, 42, 0);
+    } else {
+      this.playTone(175, 0.11, 'sawtooth', 0.08, 64, 0, 740);
+    }
   }
 
   playCheckpoint() {
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 0.34, 'triangle', 0.11), i * 85);
+      this.playTone(f, 0.32, 'triangle', 0.10, null, i * 0.085);
     });
   }
 
   playPickup(isDiamond = false) {
     if (!this.ctx || this.muted) return;
     const now = performance.now();
-    this.combo = now - this.lastPickup < 1400 ? Math.min(this.combo + 1, 8) : 0;
+    this.combo = now - this.lastPickup < 1400 ? Math.min(this.combo + 1, 6) : 0;
     this.lastPickup = now;
-    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5];
     const base = scale[this.combo];
-    this.playTone(base, 0.22, 'sine', 0.14, base * 1.04);
+    this.playTone(base, 0.20, 'sine', 0.12, base * 1.03, 0);
     if (isDiamond) {
-      setTimeout(() => this.playTone(base * 1.5, 0.32, 'triangle', 0.12), 65);
-      setTimeout(() => this.playTone(base * 2, 0.4, 'sine', 0.11), 130);
+      this.playTone(base * 1.25, 0.28, 'triangle', 0.10, null, 0.065);
+      this.playTone(base * 1.5, 0.34, 'sine', 0.09, null, 0.13);
     }
   }
 }
