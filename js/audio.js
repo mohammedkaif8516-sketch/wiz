@@ -21,7 +21,11 @@ class AudioEngine {
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
+    try {
+      this.ctx = new AC({ latencyHint: 'playback' });
+    } catch (_) {
+      this.ctx = new AC();
+    }
 
     // Soft limiter/compressor to prevent clipping when multiple sounds overlap
     this.compressor = this.ctx.createDynamicsCompressor();
@@ -36,7 +40,8 @@ class AudioEngine {
     this.master.gain.value = this.muted ? 0 : 0.30;
     this.master.connect(this.compressor);
 
-    this.startAmbientPad();
+    const isMobileTouch = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+    if (!isMobileTouch) this.startAmbientPad();
   }
 
   toggleMute() {
