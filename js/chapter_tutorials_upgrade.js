@@ -159,7 +159,8 @@
       if (target) drawEnhancedBeacon(ctx, camX, camY, w, h, t, target);
     };
   }
-// Show "Replay Tutorial" ONLY on the first level of every chapter (Ch.1–15)
+
+  // Show "Replay Tutorial" ONLY on the first level of every chapter (Ch.1–15)
   const CHAPTER_INTRO_LEVELS = new Set([
     'level1', 'level6', 'level9', 'level12', 'level15',
     'level18', 'level21', 'level24', 'level27', 'level30',
@@ -168,38 +169,109 @@
 
   let activeGame = null;
 
+  function findReplayBtn() {
+    return (
+      document.getElementById('btn-replay-tutorial') ||
+      document.getElementById('btn-replay-tut') ||
+      Array.from(document.querySelectorAll('#pause-overlay button')).find(
+        b => /replay\s*tutorial/i.test(b.textContent || '')
+      )
+    );
+  }
+
   const syncReplayBtn = (game) => {
     const g = game || activeGame || window.game;
-    const replayBtn = document.getElementById('btn-replay-tutorial');
+    const replayBtn = findReplayBtn();
     if (!replayBtn || !g || !g.level) return;
     replayBtn.hidden = !CHAPTER_INTRO_LEVELS.has(g.level.id);
   };
 
   if (typeof Game !== 'undefined' && Game.prototype) {
-    const origLoad = Game.prototype.loadLevel;
-    if (typeof origLoad === 'function') {
-      Game.prototype.loadLevel = function () {
-        activeGame = this;
-        const res = origLoad.apply(this, arguments);
-        // Never allow Chapter 1's tutorial to bleed into Chapters 2–15
+    const origUpdate = Game.prototype.update;
+    if (typeof origUpdate === 'function') {
+      Game.prototype.update = function () {
+        if (activeGame !== this) {
+          activeGame = this;
+          syncReplayBtn(this);
+        }
         if (this.level && (this.level.chapter || 1) >= 2 && this.tutorial && !this.tutorial.done) {
           this.tutorial.done = true;
           if (typeof this.tutorial.hideUI === 'function') this.tutorial.hideUI();
         }
+        return origUpdate.apply(this, arguments);
+      };
+    }
+
+    const origTravel = Game.prototype.travelToLevel;
+    if (typeof origTravel === 'function') {
+      Game.prototype.travelToLevel = function () {
+        activeGame = this;
+        const res = origTravel.apply(this, arguments);
         syncReplayBtn(this);
         return res;
       };
     }
   }
 
-  // Intercept at document capture phase so this ALWAYS runs before button listeners
+  // Strip Chapter 1's old listener from the Replay button and attach one chapter-aware handler
+  function bindCleanReplayButton() {
+    const oldBtn = findReplayBtn();
+    if (!oldBtn || oldBtn.dataset.cleanReplayBound) return;
+
+    const freshBtn = oldBtn.cloneNode(true);
+    freshBtn.dataset.cleanReplayBound = '1';
+    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
+
+    freshBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const g = activeGame || window.game;
+      if (!g || !g.level) return;
+
+      const ch = g.level.chapter || 1;
+      const pauseOverlay = document.getElementById('pause-overlay');
+      if (pauseOverlay) pauseOverlay.classList.remove('active');
+
+      if (ch === 1) {
+        if (g.tutorial && typeof g.tutorial.reset === 'function') {
+          g.tutorial.reset();
+        } else if (g.tutorial) {
+          g.tutorial.done = false;
+          g.tutorial.step = 0;
+        }
+        g.mode = 'playing';
+        return;
+      }
+
+      // Chapters 2–15: keep Ch.1 tutorial permanently off and replay ONLY this chapter's tutorial
+      if (g.tutorial) {
+        g.tutorial.done = true;
+        if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
+      }
+
+      const mgr = g['ch' + ch];
+      if (mgr && typeof mgr.resetTutorial === 'function') {
+        mgr.resetTutorial();
+        if (typeof mgr.updateTutorial === 'function') mgr.updateTutorial();
+      }
+      g.mode = 'playing';
+    });
+  }
+
+  // Run once on load and also keep Pause / Skip synced
+  window.addEventListener('load', () => setTimeout(bindCleanReplayButton, 150));
+
   document.addEventListener('click', (e) => {
     const g = activeGame || window.game;
     if (!g || !g.level) return;
 
-    // Keep Replay button visibility synced whenever Pause is opened
+    // Sync Replay button visibility & clean handler whenever Pause is opened
     if (e.target && e.target.closest && e.target.closest('#btn-pause')) {
-      setTimeout(() => syncReplayBtn(g), 0);
+      setTimeout(() => {
+        bindCleanReplayButton();
+        syncReplayBtn(g);
+      }, 0);
       return;
     }
 
@@ -227,34 +299,7 @@
       const ptr = document.getElementById('tut-pointer');
       if (ptr) ptr.classList.remove('visible');
       if (typeof g.saveProgress === 'function') g.saveProgress();
-      return;
     }
-
-    const replayBtn = e.target && e.target.closest && e.target.closest('#btn-replay-tutorial');
-    if (!replayBtn) return;
-
-    const ch = g.level.chapter || 1;
-    if (ch < 2) return; // Level 1 uses its normal Chapter 1 replay handler
-
-    // Block Chapter 1's handler completely
-    e.preventDefault();
-    e.stopPropagation();
-    e.stopImmediatePropagation();
-
-    if (g.tutorial) {
-      g.tutorial.done = true;
-      if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
-    }
-
-    const mgr = g['ch' + ch];
-    if (mgr && typeof mgr.resetTutorial === 'function') {
-      mgr.resetTutorial();
-      if (typeof mgr.updateTutorial === 'function') mgr.updateTutorial();
-    }
-
-    const pauseOverlay = document.getElementById('pause-overlay');
-    if (pauseOverlay) pauseOverlay.classList.remove('active');
-    g.mode = 'playing';
   }, true);
 
   // Sync Hatchery egg labels to show "Name (Title)" (e.g. "Somnus (Dream Dragon)")
@@ -287,5 +332,5 @@
       attributeFilter: ['class']
     });
   }
-  
+
 })();
