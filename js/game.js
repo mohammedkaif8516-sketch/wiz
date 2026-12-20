@@ -310,7 +310,7 @@ class Game {
     const sx = this.player.x + this.player.facing * 24;
     const sy = this.player.y - 24 * this.player.getScale();
     const comp = this.getActiveDragon();
-    const compBonus = (comp && (comp.type === 'fire' || comp.type === 'golden')) ? 1 : 0;
+    const compBonus = (comp && (comp.type === 'fire' || comp.type === 'golden')) ? (comp.awakened ? 2 : 1) : 0;
     const bonusDmg = (this.player.buffs.firePower > 0 ? 1 : 0) + compBonus;
 
     if (sp.id === 'frostShield') {
@@ -736,20 +736,43 @@ class Game {
     this.renderHatcheryModal();
   }
 
+  grantDragonXp(d, amount) {
+    if (!d || d.stage >= 3) return false;
+    d.xp += amount;
+    let evolved = false;
+    while (d.stage < 3 && d.xp >= LIFE_STAGES[d.stage].xpNeed) {
+      d.xp -= LIFE_STAGES[d.stage].xpNeed;
+      d.stage++;
+      evolved = true;
+      this.discoveredDragons[d.type] = Math.max(this.discoveredDragons[d.type] ?? 0, d.stage);
+    }
+    if (d.stage >= 3) d.xp = 0;
+    return evolved;
+  }
+
+  awakenDragon(dragonId) {
+    const d = this.dragons.find(x => x.id === dragonId);
+    if (!d || d.awakened) return;
+    const eggIdx = this.eggs.findIndex(e => e.type === d.type);
+    if (eggIdx === -1) return;
+    this.eggs.splice(eggIdx, 1);
+    this.selectedEggIdx = Math.max(0, Math.min(this.selectedEggIdx, this.eggs.length - 1));
+    d.awakened = true;
+    const dt = DRAGON_TYPES[d.type];
+    this.audio.playQuestComplete();
+    this.hatchAnim.msg = `✦ ${dt.name} Awakened! Passive ability permanently upgraded!`;
+    this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
+    this.saveProgress();
+    this.renderHatcheryModal();
+  }
+
   feedDragon(dragonId) {
     const d = this.dragons.find(x => x.id === dragonId);
     if (!d || d.stage >= 3 || this.gold < 5) return;
     this.gold -= 5;
-    d.xp += 15;
-    const need = LIFE_STAGES[d.stage].xpNeed;
-    if (d.xp >= need) {
-      d.xp -= need;
-      d.stage++;
-      this.discoveredDragons[d.type] = Math.max(this.discoveredDragons[d.type] ?? 0, d.stage);
-      this.audio.playHatchFanfare();
-    } else {
-      this.audio.playPickup(false);
-    }
+    const evolved = this.grantDragonXp(d, 15);
+    if (evolved) this.audio.playHatchFanfare();
+    else this.audio.playPickup(false);
     this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
     this.saveProgress();
     this.renderHatcheryModal();
@@ -908,18 +931,27 @@ class Game {
         return;
       }
       let html = `<div class="grid-cards">`;
+      const awakenedDescs = {
+        forest: 'Gently restores 1 heart every 22s when injured (Awakened!).',
+        fire: '+2 bonus damage to all arcane spells (Awakened!).',
+        ice: '2.7x passive mana regeneration (Awakened!).',
+        storm: '+24% movement speed & +18% jump height (Awakened!).',
+        shadow: 'Doubled 260px loot magnet for coins & herbs (Awakened!).',
+        golden: '+2 bonus Gold on coin pickups & +2 spell damage (Awakened!).'
+      };
       for (const d of this.dragons) {
         const dt = DRAGON_TYPES[d.type];
         const st = LIFE_STAGES[d.stage];
         const isComp = this.activeDragonId === d.id && !d.mission;
+        const hasDupEgg = !d.awakened && this.eggs.some(e => e.type === d.type);
         const xpPct = d.stage >= 3 ? 100 : Math.min(100, Math.round((d.xp / st.xpNeed) * 100));
         html += `<div class="item-card ${isComp ? 'highlight' : ''}">
           <div>
             <div class="item-title">
-              <span><span class="dot-swatch" style="background:${dt.color};"></span>${dt.name}</span>
+              <span><span class="dot-swatch" style="background:${dt.color};"></span>${dt.name}${d.awakened ? ` <span style="color:${PALETTE.gold};font-size:10px;">✦ Awakened</span>` : ''}</span>
               <span style="font-size:10.5px;color:${PALETTE.lime};">${st.name}</span>
             </div>
-            <div class="item-desc" style="margin-top:3px;"><strong>${dt.abilityName}:</strong> ${dt.abilityDesc}</div>
+            <div class="item-desc" style="margin-top:3px;"><strong>${dt.abilityName}:</strong> ${d.awakened ? awakenedDescs[d.type] : dt.abilityDesc}</div>
             <div style="font-size:10.5px;margin-top:5px;color:rgba(210,228,244,0.72);">${d.stage >= 3 ? 'Max Stage (Elder)' : `Growth XP: ${d.xp}/${st.xpNeed}`}</div>
             <div class="xp-track"><div class="xp-fill" style="width:${xpPct}%;"></div></div>
           </div>
@@ -927,6 +959,7 @@ class Game {
             ${d.mission ? `<span style="font-size:11px;color:${PALETTE.gold};font-weight:700;">On Mission...</span>` :
               `<button class="neon-btn small ${isComp ? 'lime' : ''}" data-comp="${d.id}" style="flex:1;">${isComp ? 'Active Companion' : 'Fly With Me'}</button>`}
             ${d.stage < 3 ? `<button class="neon-btn small gold" data-feed="${d.id}" ${this.gold >= 5 ? '' : 'disabled'}>Feed (5G)</button>` : ''}
+            ${hasDupEgg ? `<button class="neon-btn small magenta" data-awaken="${d.id}" style="width:100%;">✦ Awaken Passive (Use ${dt.title} Egg)</button>` : ''}
           </div>
         </div>`;
       }
@@ -942,6 +975,7 @@ class Game {
         this.renderHatcheryModal();
       }));
       bodyEl.querySelectorAll('[data-feed]').forEach(btn => btn.addEventListener('click', () => this.feedDragon(btn.getAttribute('data-feed'))));
+      bodyEl.querySelectorAll('[data-awaken]').forEach(btn => btn.addEventListener('click', () => this.awakenDragon(btn.getAttribute('data-awaken'))));
     } else if (this.hatcheryTab === 'missions') {
       titleEl.textContent = 'Dragon Expeditions';
       subEl.textContent = this.hatchAnim.msg || 'Send dragons on quick foraging missions for herbs, Gold, Diamonds, and Dragon Scales!';
@@ -1695,7 +1729,8 @@ class Game {
     for (const c of this.collectibles) {
       if (c.collected) continue;
       if (activeDragon && activeDragon.type === 'shadow' && (c.kind === 'gold' || c.kind === 'ingredient')) {
-        if (Math.hypot(this.player.x - c.x, (this.player.y - 22) - c.y) < 130) {
+        const magRange = activeDragon.awakened ? 260 : 130;
+        if (Math.hypot(this.player.x - c.x, (this.player.y - 22) - c.y) < magRange) {
           c.x = EASING.lerp(c.x, this.player.x, 0.10);
           c.y = EASING.lerp(c.y, this.player.y - 22, 0.10);
         }
@@ -1705,7 +1740,7 @@ class Game {
         const lvState = this.getLevelState(this.level.id);
         if (!lvState.collectedIds.includes(c.id)) lvState.collectedIds.push(c.id);
         if (c.kind === 'gold') {
-          const bonus = (activeDragon && activeDragon.type === 'golden') ? 1 : 0;
+          const bonus = (activeDragon && activeDragon.type === 'golden') ? (activeDragon.awakened ? 2 : 1) : 0;
           this.gold += 1 + bonus;
           this.audio.playPickup(false);
           this.addFloatingText(c.x, c.y - 12, '+' + (1 + bonus), PALETTE.gold);
@@ -1735,10 +1770,27 @@ class Game {
           }
         } else if (c.kind === 'egg') {
           const dtInfo = DRAGON_TYPES[c.dragonType] || DRAGON_TYPES.forest;
-          this.eggs.push({ id: 'egg_' + Date.now() + '_' + c.id, type: dtInfo.id });
-          this.audio.playHatchFanfare();
-          this.addFloatingText(c.x, c.y - 18, `Found ${dtInfo.title} Egg!`, dtInfo.color);
-          this.showLumiHint(`You found a dormant ${dtInfo.title} Egg! Press [H] or tap Hatchery to hatch it.`);
+          const existingDragon = this.dragons.find(d => d.type === dtInfo.id);
+          const hasEgg = this.eggs.some(e => e.type === dtInfo.id);
+          if (existingDragon || hasEgg) {
+            this.ingredients.dragonScale = (this.ingredients.dragonScale || 0) + 1;
+            if (existingDragon) {
+              const evolved = this.grantDragonXp(existingDragon, 35);
+              this.audio.playHatchFanfare();
+              this.addFloatingText(c.x, c.y - 18, evolved ? `${dtInfo.name} Evolved! +1 Scale` : `Dragon Essence: +35 XP & +1 Scale!`, PALETTE.gold);
+              this.showLumiHint(`Duplicate ${dtInfo.title} Egg shattered into Essence! ${dtInfo.name} gained +35 XP and you got +1 Dragon Scale.`);
+            } else {
+              this.gold += 10;
+              this.audio.playPickup(true);
+              this.addFloatingText(c.x, c.y - 18, 'Dragon Essence: +10G & +1 Scale!', PALETTE.gold);
+              this.showLumiHint(`Duplicate ${dtInfo.title} Egg converted into +10 Gold and +1 Dragon Scale!`);
+            }
+          } else {
+            this.eggs.push({ id: 'egg_' + Date.now() + '_' + c.id, type: dtInfo.id });
+            this.audio.playHatchFanfare();
+            this.addFloatingText(c.x, c.y - 18, `Found ${dtInfo.title} Egg!`, dtInfo.color);
+            this.showLumiHint(`You found a dormant ${dtInfo.title} Egg! Press [H] or tap Hatchery to hatch it.`);
+          }
           for (let i = 0; i < 12; i++) {
             const a = (i / 12) * Math.PI * 2;
             this.spawnParticle({ x: c.x, y: c.y, vx: Math.cos(a) * 105, vy: Math.sin(a) * 105, r: 2.6, color: dtInfo.color, life: 0.55 });

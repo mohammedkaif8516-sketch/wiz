@@ -44,7 +44,8 @@ class Player {
     // Companion passive: Forest Heartbloom (slow heal)
     if (compType === 'forest' && this.hp < this.maxHp) {
       this.healTimer += dt;
-      if (this.healTimer >= 35) {
+      const healInterval = comp.awakened ? 22 : 35;
+      if (this.healTimer >= healInterval) {
         this.healTimer = 0;
         this.hp = Math.min(this.maxHp, this.hp + 1);
         game.addFloatingText(this.x, this.y - 54, 'Heartbloom +1 HP', PALETTE.lime);
@@ -65,7 +66,7 @@ class Player {
 
     // Companion passive: Ice Chilled Ward (2x mana regen)
     if (this.mana < this.maxMana) {
-      const manaRate = compType === 'ice' ? 19.0 : 9.5;
+      const manaRate = compType === 'ice' ? (comp.awakened ? 26.0 : 19.0) : 9.5;
       this.mana = Math.min(this.maxMana, this.mana + dt * manaRate);
       game.ui.updateManaOnly(this);
     }
@@ -88,7 +89,7 @@ class Player {
     }
 
     // Companion passive: Storm Gale Lift (+15% speed & +10% jump)
-    const stormSpd = compType === 'storm' ? 1.15 : 1.0;
+    const stormSpd = compType === 'storm' ? (comp.awakened ? 1.24 : 1.15) : 1.0;
     const moveSpd = PHYSICS.moveSpeed * (this.buffs.speed > 0 ? 1.45 : 1) * stormSpd;
     if (left) {
       this.vx = EASING.lerp(this.vx, -moveSpd, 0.22);
@@ -113,7 +114,7 @@ class Player {
       }
     } else {
       if (input.isJump() && this.onGround) {
-        const stormJmp = compType === 'storm' ? 1.10 : 1.0;
+        const stormJmp = compType === 'storm' ? (comp.awakened ? 1.18 : 1.10) : 1.0;
         this.vy = PHYSICS.jumpForce * (this.buffs.stormJump > 0 ? 1.18 : 1) * stormJmp;
         this.onGround = false;
         this.jumpsLeft = game.doubleJumpUnlocked ? 1 : 0;
