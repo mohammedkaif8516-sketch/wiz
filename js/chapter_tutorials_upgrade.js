@@ -203,6 +203,33 @@
       return;
     }
 
+    // Make the Tutorial HUD "SKIP" button work reliably across all chapters (Ch.1–15)
+    const skipBtn = e.target && e.target.closest && e.target.closest('#tut-hud button, #tut-skip, #btn-tut-skip');
+    if (skipBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+
+      if (g.tutorial) {
+        g.tutorial.done = true;
+        if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
+      }
+
+      const ch = g.level.chapter || 1;
+      const mgr = ch >= 2 ? g['ch' + ch] : null;
+      if (mgr) {
+        if (typeof mgr.skipTutorial === 'function') mgr.skipTutorial();
+        else mgr.tutDone = true;
+      }
+
+      const hud = document.getElementById('tut-hud');
+      if (hud) hud.classList.remove('visible');
+      const ptr = document.getElementById('tut-pointer');
+      if (ptr) ptr.classList.remove('visible');
+      if (typeof g.saveProgress === 'function') g.saveProgress();
+      return;
+    }
+
     const replayBtn = e.target && e.target.closest && e.target.closest('#btn-replay-tutorial');
     if (!replayBtn) return;
 
