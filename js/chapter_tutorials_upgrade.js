@@ -159,27 +159,57 @@
       if (target) drawEnhancedBeacon(ctx, camX, camY, w, h, t, target);
     };
   }
+// Show "Replay Tutorial" ONLY on the first level of every chapter (Ch.1–15)
+  const CHAPTER_INTRO_LEVELS = new Set([
+    'level1', 'level6', 'level9', 'level12', 'level15',
+    'level18', 'level21', 'level24', 'level27', 'level30',
+    'level33', 'level38', 'level43', 'level48', 'level53'
+  ]);
 
-  // Hook Pause Menu "Replay Tutorial" so it replays the CURRENT chapter's tutorial
   if (typeof Game !== 'undefined' && Game.prototype) {
+    const syncReplayBtn = (game) => {
+      const replayBtn = document.getElementById('btn-replay-tutorial');
+      if (!replayBtn || !game || !game.level) return;
+      replayBtn.hidden = !CHAPTER_INTRO_LEVELS.has(game.level.id);
+    };
+
+    const origLoad = Game.prototype.loadLevel;
+    if (typeof origLoad === 'function') {
+      Game.prototype.loadLevel = function () {
+        const res = origLoad.apply(this, arguments);
+        syncReplayBtn(this);
+        return res;
+      };
+    }
+
     const origBind = Game.prototype.bindUIEvents;
     if (typeof origBind === 'function') {
       Game.prototype.bindUIEvents = function () {
         const res = origBind.apply(this, arguments);
         const replayBtn = document.getElementById('btn-replay-tutorial');
         if (replayBtn) {
-          replayBtn.addEventListener('click', () => {
+          // Capturing listener intercepts clicks in Ch.2–15 before Ch.1's handler runs
+          replayBtn.addEventListener('click', (e) => {
             const ch = (this.level && this.level.chapter) || 1;
-            const mgr = ch >= 2 ? this['ch' + ch] : null;
+            if (ch < 2) return; // Let Chapter 1's normal handler run on Level 1
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            const mgr = this['ch' + ch];
             if (mgr && typeof mgr.resetTutorial === 'function') {
+              if (this.tutorial) this.tutorial.done = true;
               mgr.resetTutorial();
-              const cfg = CH_TARGETS[ch];
-              if (cfg && this.level.id !== cfg.level) this.travelToLevel(cfg.level);
             }
-          });
+            const pauseOverlay = document.getElementById('pause-overlay');
+            if (pauseOverlay) pauseOverlay.classList.remove('active');
+            this.mode = 'playing';
+          }, true);
         }
+        syncReplayBtn(this);
         return res;
       };
     }
   }
+  
 })();
