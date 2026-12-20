@@ -1667,6 +1667,12 @@ body.is-touch .dialogue-hint {
     gap: 8px !important;
   }
 
+  #touch-cast {
+    width: 90px !important;
+    height: 90px !important;
+    font-size: 32px !important;
+  }
+
   @media (max-height: 460px) {
     :has(> #touch-cast) {
       gap: 6px !important;
@@ -1675,6 +1681,11 @@ body.is-touch .dialogue-hint {
       width: 50px !important;
       height: 50px !important;
       font-size: 16px !important;
+    }
+    #touch-cast {
+      width: 82px !important;
+      height: 82px !important;
+      font-size: 30px !important;
     }
     #touch-jump {
       width: 62px !important;
