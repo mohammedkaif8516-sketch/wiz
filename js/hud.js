@@ -39,6 +39,22 @@ class UIManager {
 
   updateManaOnly(player) {
     this.manaFillEl.style.width = `${EASING.clamp((player.mana / player.maxMana) * 100, 0, 100)}%`;
+    if (this.spellBarEl) {
+      const slots = this.spellBarEl.querySelectorAll('.spell-slot');
+      slots.forEach((btn, i) => {
+        const sp = SPELLS[i];
+        if (sp) btn.classList.toggle('low-mana', player.mana < sp.mana);
+      });
+    }
+  }
+
+  updateActionBadges({ questReady = false, hatcheryReady = false, potionReady = false } = {}) {
+    const qBtn = document.getElementById('btn-quests');
+    const hBtn = document.getElementById('btn-hatchery');
+    const pBtn = document.getElementById('btn-potions');
+    if (qBtn) qBtn.classList.toggle('has-badge', questReady);
+    if (hBtn) hBtn.classList.toggle('has-badge', hatcheryReady);
+    if (pBtn) pBtn.classList.toggle('has-badge', potionReady);
   }
 
   updateBuffs(buffs, activeDragon = null) {

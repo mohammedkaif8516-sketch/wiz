@@ -409,6 +409,36 @@ html, body {
   transform: translateY(-1px);
 }
 
+.spell-slot.low-mana {
+  opacity: 0.45;
+  filter: grayscale(0.35);
+}
+
+/* Notification Ready Dots for HUD Buttons */
+.neon-btn.has-badge {
+  position: relative;
+}
+
+.neon-btn.has-badge::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(255, 213, 74, 0.75);
+}
+
+/* Contextual Highlight on Touch Interact Button */
+.touch-btn.is-ready {
+  border-color: rgba(255, 213, 74, 0.9);
+  background: rgba(255, 213, 74, 0.24);
+  color: #fff6cc;
+  box-shadow: 0 0 12px rgba(255, 213, 74, 0.45);
+}
+
 /* Boss Bar */
 #boss-bar {
   position: absolute;
@@ -931,7 +961,25 @@ body.is-touch #touch-controls.visible {
 }
 
 body.is-touch #spell-bar {
-  bottom: 92px;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  max-width: min(74vw, 390px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body.is-touch #spell-bar::-webkit-scrollbar {
+  display: none;
+}
+body.is-touch #boss-bar {
+  bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+}
+body.is-touch #buffs-bar {
+  top: calc(46px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  max-width: 68vw;
+}
+body.is-touch #quest-tracker {
+  top: calc(74px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
 }
 body.is-touch #hud {
   flex-wrap: nowrap;

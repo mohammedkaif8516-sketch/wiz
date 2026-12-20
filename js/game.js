@@ -1807,6 +1807,7 @@ class Game {
 
     const lookAhead = this.player.facing * 80;
     const targetX = EASING.clamp(this.player.x + lookAhead - this.viewW / 2, 0, Math.max(0, this.level.width - this.viewW));
+    this.syncUxBadges();
     const targetY = EASING.clamp(this.player.y - this.viewH * 0.62, 0, Math.max(0, this.level.height - this.viewH));
     this.camera.x = EASING.lerp(this.camera.x, targetX, 0.085);
     this.camera.y = EASING.lerp(this.camera.y, targetY, 0.085);
@@ -1921,6 +1922,43 @@ class Game {
       ctx.textAlign = 'center';
       this.queueLabel(ctx, '[E] Brew at Witch Morwenna\'s Cauldron', cx + 10, cy - 72);
     }
+  }
+
+  hasNearbyInteract() {
+    if (this.mode !== 'playing') return false;
+    if (this.level.id === 'level1') {
+      for (const npc of Object.values(NPC_DEFS)) {
+        const pos = this.getNpcPos(npc.id);
+        if (Math.hypot(this.player.x - pos.x, this.player.y - pos.y) < 68) return true;
+      }
+      for (const plot of this.livingTrees) {
+        if (Math.hypot(this.player.x - plot.x, this.player.y - plot.y) < 58) return true;
+      }
+    }
+    if (this.isNearWitchHut() || this.isNearHatcheryArch()) return true;
+    for (const pr of this.level.props) {
+      if ((pr.hint || pr.secret) && Math.hypot(this.player.x - pr.x, this.player.y - pr.y) < 78) return true;
+    }
+    const pt = this.level.portal;
+    return !!(pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88);
+  }
+
+  syncUxBadges() {
+    const questReady = this.quests.active.some(qId => this.isQuestReady(qId));
+    const missionDone = this.dragons.some(d => d.mission && Date.now() >= d.mission.endsAt);
+    const eggReady = this.eggs.some(e => {
+      const dt = DRAGON_TYPES[e.type];
+      return dt && (this.potions[dt.hatchPotion] || 0) > 0;
+    });
+    const potionReady = POTION_RECIPES.some(r => {
+      if ((this.ingredients.dragonScale || 0) === 0 && r.id === 'goldenElixir') return false;
+      const need = {};
+      r.ingredients.forEach(id => need[id] = (need[id] || 0) + 1);
+      return Object.entries(need).every(([k, v]) => (this.ingredients[k] || 0) >= v);
+    });
+    this.ui.updateActionBadges({ questReady, hatcheryReady: missionDone || eggReady, potionReady });
+    const touchInteract = document.getElementById('touch-interact');
+    if (touchInteract) touchInteract.classList.toggle('is-ready', this.hasNearbyInteract());
   }
 
   render() {
@@ -2334,7 +2372,7 @@ class Game {
           punchHole(e.x, e.y, 92);
         }
       }
-      if (this.miniBoss && !this.miniBoss.defeated) {
+      if (this.miniBoss && !this.miniBoss.defeated && Math.hypot(this.miniBoss.x - this.player.x, this.miniBoss.y - this.player.y) < 520) {
         punchHole(this.miniBoss.x, this.miniBoss.y, 165);
       }
       ctx.drawImage(this._darkCanvas, 0, 0);
