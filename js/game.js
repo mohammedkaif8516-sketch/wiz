@@ -64,6 +64,7 @@ class Game {
     this.doubleJumpUnlocked = false;
     this.unlockedLevels = ['level1'];
     this.clearedLevels = [];
+    this.openerStep = 0;
     this.resetConfirmArmed = false;
     this.dialogue = {
       active: false, npcId: 'oakhart', lines: [], lineIdx: 0,
@@ -127,7 +128,8 @@ class Game {
         doubleJumpUnlocked: this.doubleJumpUnlocked,
         maxHp: this.player.maxHp,
         unlockedLevels: this.unlockedLevels,
-        clearedLevels: this.clearedLevels
+        clearedLevels: this.clearedLevels,
+        openerStep: this.openerStep
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
     } catch (_) {}
@@ -177,8 +179,11 @@ class Game {
       }
       if (Array.isArray(data.unlockedLevels)) this.unlockedLevels = Array.from(new Set(['level1', ...data.unlockedLevels]));
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
+      if (typeof data.openerStep === 'number') this.openerStep = data.openerStep;
+      else if (this.dragons.length > 0 || this.quests.completed.length > 0) this.openerStep = 3;
       this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
       this.updateQuestTracker();
+      this.syncUxBadges();
     } catch (_) {}
   }
 
@@ -253,6 +258,11 @@ class Game {
     this.player.mana -= sp.mana;
     this.player.castCharge = 0.24;
     this.ui.updateManaOnly(this.player);
+    if (this.openerStep === 2) {
+      this.openerStep = 3;
+      this.addFloatingText(this.player.x, this.player.y - 66, 'Basics Mastered!', PALETTE.lime);
+      this.saveProgress();
+    }
 
     const sx = this.player.x + this.player.facing * 24;
     const sy = this.player.y - 24 * this.player.getScale();
@@ -319,6 +329,7 @@ class Game {
     this.brewGame.active = false;
     this.mode = 'playing';
     document.getElementById('potion-overlay').classList.remove('active');
+    this.syncUxBadges();
     this.saveProgress();
   }
 
@@ -431,10 +442,13 @@ class Game {
       } else {
         html += `<div class="grid-cards" style="margin-bottom:14px;">`;
         for (const r of owned) {
+          const matchingEgg = this.eggs.find(e => DRAGON_TYPES[e.type] && DRAGON_TYPES[e.type].hatchPotion === r.id);
+          const eggTag = matchingEgg ? `<div class="egg-need-badge">Needed for ${DRAGON_TYPES[matchingEgg.type].title} Egg</div>` : '';
           html += `<div class="item-card">
             <div>
               <div class="item-title"><span><span class="dot-swatch" style="background:${r.color};"></span>${r.name}</span><span style="color:${PALETTE.gold};">x${this.potions[r.id]}</span></div>
               <div class="item-desc" style="margin-top:4px;">${r.desc}</div>
+              ${eggTag}
             </div>
             <button class="neon-btn small lime" data-drink="${r.id}">Drink Potion</button>
           </div>`;
@@ -522,7 +536,7 @@ class Game {
             <div class="item-title"><span><span class="dot-swatch" style="background:${r.color};"></span>${r.name}</span>
             <span style="font-size:10.5px;color:${known ? PALETTE.lime : PALETTE.purple};">${known ? 'Known' : 'Locked'}</span></div>
             <div class="item-desc" style="margin-top:4px;">${r.desc}</div>
-            <div style="font-size:11px;margin-top:5px;color:${known ? PALETTE.diamond : 'rgba(200,215,230,0.5)'};">${known ? `Mix: ${ingNames}` : 'Mix: ??? + ???'}</div>
+            <div style="font-size:11px;margin-top:5px;color:${known ? PALETTE.diamond : 'rgba(200,215,230,0.72)'};">${known ? `Mix: ${ingNames}` : `Hint: ${r.ingredients.map(id => `<span class="dot-swatch" style="background:${INGREDIENTS[id].color};margin-right:3px;"></span>`).join('+ ')} (${r.ingredients.length} herbs)`}</div>
           </div>`;
         if (known && this.atWitchHut) html += `<button class="neon-btn small" data-load-rec="${r.id}">Load in Cauldron</button>`;
         else if (!known) html += `<button class="neon-btn small gold" data-learn-rec="${r.id}" ${this.gold >= 5 ? '' : 'disabled'}>Learn Recipe (5 Gold)</button>`;
@@ -633,7 +647,13 @@ class Game {
     this.mode = 'playing';
     document.getElementById('hatchery-overlay').classList.remove('active');
     this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
+    this.syncUxBadges();
     this.saveProgress();
+    if (this.openerStep === 2) {
+      this.showLumiHint(document.body.classList.contains('is-touch')
+        ? 'Step 3/3: Tap the ✦ Cast button to try your Light Bolt spell!'
+        : 'Step 3/3: Press [F] to try your Light Bolt spell on a Thorn enemy!');
+    }
   }
 
   hatchSelectedEgg() {
@@ -658,6 +678,7 @@ class Game {
     if (!this.activeDragonId) this.activeDragonId = newDragon.id;
     this.discoveredDragons[dt.id] = Math.max(this.discoveredDragons[dt.id] ?? -1, 0);
 
+    if (this.openerStep <= 1) this.openerStep = 2;
     this.hatchAnim = {
       active: true,
       timer: 2.2,
@@ -744,6 +765,7 @@ class Game {
     this.audio.playBrewSuccess(true);
     this.hatchAnim.msg = `Mission Complete! Earned ${summary}`;
     this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
+    this.syncUxBadges();
     this.saveProgress();
     this.renderHatcheryModal();
   }
@@ -774,9 +796,13 @@ class Game {
             ${this.hatchAnim.msg || (dt ? `${dt.title} Egg — Needs 1x ${potRec.name} (Have: ${havePot})` : 'No egg in nest! Find eggs in the woods or adopt below.')}
           </div>`;
       if (dt && !this.hatchAnim.active) {
+        const reqHerbs = potRec ? potRec.ingredients.map(id => INGREDIENTS[id].name).join(' + ') : '';
         html += `<button class="neon-btn small lime" id="btn-hatch-egg" style="width:100%;" ${havePot > 0 ? '' : 'disabled'}>
-          ${havePot > 0 ? `Pour ${potRec.name} & Hatch!` : `Brew ${potRec.name} at Witch's Hut`}
+          ${havePot > 0 ? `Pour ${potRec.name} & Hatch!` : `Need ${potRec.name} (${reqHerbs})`}
         </button>`;
+        if (havePot <= 0 && potRec) {
+          html += `<button class="neon-btn small" id="btn-goto-recipe" style="width:100%;margin-top:6px;">Open ${this.atWitchHut ? 'Cauldron' : 'Recipes'} for ${potRec.name}</button>`;
+        }
       }
       html += `</div><div>
         <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${PALETTE.cyan};margin-bottom:7px;">Dormant Eggs (${this.eggs.length})</div>`;
@@ -808,6 +834,8 @@ class Game {
 
       const hatchBtn = document.getElementById('btn-hatch-egg');
       if (hatchBtn) hatchBtn.addEventListener('click', () => this.hatchSelectedEgg());
+      const recipeBtn = document.getElementById('btn-goto-recipe');
+      if (recipeBtn) recipeBtn.addEventListener('click', () => this.openPotionModal(this.atWitchHut ? 'cauldron' : 'recipes'));
       bodyEl.querySelectorAll('[data-sel-egg]').forEach(btn => btn.addEventListener('click', () => {
         this.selectedEggIdx = parseInt(btn.getAttribute('data-sel-egg'), 10);
         this.hatchAnim.msg = '';
@@ -1030,6 +1058,7 @@ class Game {
     this.audio.playPickup(false);
     this.addFloatingText(this.player.x, this.player.y - 60, `Quest Accepted: ${q.title}`, PALETTE.gold);
     this.updateQuestTracker();
+    this.syncUxBadges();
     this.saveProgress();
   }
 
@@ -1058,6 +1087,7 @@ class Game {
     this.addFloatingText(this.player.x, this.player.y - 64, `Quest Complete: ${q.title}!`, PALETTE.gold);
     this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
     this.updateQuestTracker();
+    this.syncUxBadges();
     this.saveProgress();
   }
 
@@ -1092,6 +1122,7 @@ class Game {
   openDialogue(npcId) {
     const npc = NPC_DEFS[npcId];
     if (!npc) return;
+    if (this.openerStep === 0 && npcId === 'oakhart') this.openerStep = 1;
     this.mode = 'dialogue';
     const lines = [];
     const actions = [];
@@ -1226,6 +1257,10 @@ class Game {
     this.dialogue.active = false;
     this.mode = 'playing';
     document.getElementById('dialogue-box').classList.remove('active');
+    this.syncUxBadges();
+    if (this.openerStep === 1 && this.eggs.length > 0) {
+      this.showLumiHint('Step 2/3: Open Hatchery to hatch your starter Forest Egg with your Glow Potion!');
+    }
   }
 
   renderDialoguePortrait() {
@@ -1249,6 +1284,7 @@ class Game {
     if (this.mode !== 'quest') return;
     this.mode = 'playing';
     document.getElementById('quest-overlay').classList.remove('active');
+    this.syncUxBadges();
   }
 
   renderQuestModal() {
@@ -1857,9 +1893,10 @@ class Game {
         ctx.fillStyle = '#d8f6ff';
         ctx.font = '700 11.5px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        const lbl = plot.stage === 0 ? '[E] Plant Seed (5G)'
-          : plot.stage < 3 ? '[E] Infuse Tree (20 Mana)'
-          : (plot.harvestCooldown <= 0 ? '[E] Harvest Starfruit!' : `Ready in ${Math.ceil(plot.harvestCooldown)}s`);
+        const keyLbl = this.promptKey();
+        const lbl = plot.stage === 0 ? `${keyLbl} Plant Seed (5G)`
+          : plot.stage < 3 ? `${keyLbl} Infuse Tree (20 Mana)`
+          : (plot.harvestCooldown <= 0 ? `${keyLbl} Harvest Starfruit!` : `Ready in ${Math.ceil(plot.harvestCooldown)}s`);
         this.queueLabel(ctx, lbl, plot.x, plot.y - (plot.stage === 3 ? 132 : 42));
       }
     }
@@ -1876,7 +1913,7 @@ class Game {
         ctx.fillStyle = '#d8f6ff';
         ctx.font = '700 12px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        this.queueLabel(ctx, '[E] Starlight Hatchery', hs.x, hs.y - 118);
+        this.queueLabel(ctx, `${this.promptKey()} Starlight Hatchery`, hs.x, hs.y - 118);
       }
     }
 
@@ -1912,7 +1949,7 @@ class Game {
         ctx.fillStyle = '#d8f6ff';
         ctx.font = '700 11.5px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        this.queueLabel(ctx, `[E] Talk to ${npc.name}`, pos.x, pos.y - (marker ? 94 : 74));
+        this.queueLabel(ctx, `${this.promptKey()} Talk to ${npc.name}`, pos.x, pos.y - (marker ? 94 : 74));
       }
     }
 
@@ -1920,8 +1957,40 @@ class Game {
       ctx.fillStyle = '#d8f6ff';
       ctx.font = '700 12px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      this.queueLabel(ctx, '[E] Brew at Witch Morwenna\'s Cauldron', cx + 10, cy - 72);
+      this.queueLabel(ctx, `${this.promptKey()} Brew at Witch Morwenna's Cauldron`, cx + 10, cy - 72);
     }
+  }
+
+  promptKey() {
+    return document.body.classList.contains('is-touch') ? 'Tap E' : '[E]';
+  }
+
+  getQuestTarget() {
+    if (this.mode !== 'playing') return null;
+    if (this.level.id === 'level1') {
+      if (this.openerStep === 0) return { x: NPC_DEFS.oakhart.x, label: 'Elder Oakhart' };
+      if (this.quests.active.length > 0) {
+        const qId = this.quests.active[0];
+        const q = QUEST_DEFS[qId];
+        if (this.isQuestReady(qId)) {
+          return { x: this.getNpcPos(q.giver).x, label: `Turn In: ${NPC_DEFS[q.giver].name}` };
+        }
+        if (qId === 'q_trees') {
+          const plot = this.livingTrees.find(p => p.stage < 3);
+          if (plot) return { x: plot.x, label: 'Grow Living Tree' };
+        } else if (qId === 'q_alchemy' && this.level.witchHut) {
+          return { x: this.level.witchHut.cauldronX, label: 'Witch Cauldron' };
+        } else if (qId === 'q_rescue_pip') {
+          return { x: this.getNpcPos('pip').x, label: 'Find Pip' };
+        } else if (qId === 'q_archmage') {
+          return this.dragons.length > 0
+            ? { x: NPC_DEFS.zephyr.x, label: 'Archmage Zephyr' }
+            : { x: this.level.hatcherySpot.x, label: 'Hatchery' };
+        }
+      }
+    }
+    if (this.level.portal) return { x: this.level.portal.x, label: 'Realm Portal' };
+    return null;
   }
 
   hasNearbyInteract() {
@@ -2099,7 +2168,7 @@ class Game {
         ctx.fillStyle = '#c5e8a9';
         ctx.font = '700 11px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        this.queueLabel(ctx, '[E] Inspect', pr.x, pr.y - 76);
+        this.queueLabel(ctx, `${this.promptKey()} Inspect`, pr.x, pr.y - 76);
       }
     }
 
@@ -2136,12 +2205,31 @@ class Game {
         if (y === cl.y) ctx.moveTo(sx, y); else ctx.lineTo(sx, y);
       }
       ctx.stroke();
-      ctx.fillStyle = hexToRgba(PALETTE.cyan, 0.55);
+      ctx.fillStyle = hexToRgba(PALETTE.cyan, 0.65);
       for (let y = cl.y + 18; y < cl.y + cl.h; y += 34) {
         ctx.beginPath();
         ctx.ellipse(cl.x + cl.w / 2 + 8, y, 6.5, 3.2, 0.4, 0, Math.PI * 2);
         ctx.ellipse(cl.x + cl.w / 2 - 8, y + 14, 6.5, 3.2, -0.4, 0, Math.PI * 2);
         ctx.fill();
+      }
+      // Rising climb sparkles + base chevron cue
+      const midX = cl.x + cl.w / 2;
+      for (let s = 0; s < 3; s++) {
+        const sy = cl.y + cl.h - ((t * 58 + s * (cl.h / 3)) % cl.h);
+        ctx.fillStyle = hexToRgba(PALETTE.gold, 0.65);
+        ctx.beginPath();
+        ctx.arc(midX + Math.sin(t * 3 + s) * 6, sy, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (this.mode === 'playing' && Math.abs(this.player.x - midX) < 240) {
+        const bob = Math.sin(t * 4.2) * 3;
+        ctx.strokeStyle = hexToRgba(PALETTE.gold, 0.8);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(midX - 6, cl.y + cl.h - 14 + bob);
+        ctx.lineTo(midX, cl.y + cl.h - 21 + bob);
+        ctx.lineTo(midX + 6, cl.y + cl.h - 14 + bob);
+        ctx.stroke();
       }
     }
 
@@ -2222,7 +2310,7 @@ class Game {
         ctx.fillStyle = '#c8edf2';
         ctx.font = '700 12px "Trebuchet MS", sans-serif';
         ctx.textAlign = 'center';
-        this.queueLabel(ctx, '[E] ' + pt.label, pt.x, pt.y - 54);
+        this.queueLabel(ctx, this.promptKey() + ' ' + pt.label, pt.x, pt.y - 54);
       }
     }
 
@@ -2390,6 +2478,34 @@ class Game {
       ctx.restore();
     }
 
+    // Active Quest / Objective Edge-of-Screen Pointer
+    const qTarget = this.getQuestTarget();
+    if (qTarget) {
+      const screenX = qTarget.x - camX;
+      if (screenX < 40 || screenX > w - 40) {
+        const isRight = screenX > w - 40;
+        const px = isRight ? w - 16 : 16;
+        const py = Math.min(h * 0.48, h - 150);
+        const text = isRight ? `${qTarget.label} ►` : `◄ ${qTarget.label}`;
+        ctx.save();
+        ctx.font = '700 11px "Trebuchet MS", sans-serif';
+        const tw = ctx.measureText(text).width + 18;
+        const bx = isRight ? px - tw : px;
+        ctx.fillStyle = 'rgba(13, 10, 42, 0.84)';
+        ctx.strokeStyle = hexToRgba(PALETTE.gold, 0.72);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, py - 13, tw, 26, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.gold;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, bx + tw / 2, py);
+        ctx.restore();
+      }
+    }
+
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
       vg.addColorStop(0, 'rgba(220, 45, 95, 0)');
@@ -2457,7 +2573,12 @@ class Game {
       document.getElementById('spell-bar').classList.add('visible');
       document.getElementById('touch-controls').classList.add('visible');
       this.updateQuestTracker();
-      this.showLumiHint('Welcome to Rootbound Village! Talk to Elder Oakhart [E] or plant a Living Tree in the glowing soil plots.');
+      this.syncUxBadges();
+      if (this.openerStep === 0 && this.level.id === 'level1') {
+        this.showLumiHint(`Step 1/3: Walk right and ${this.promptKey()} to speak with Elder Oakhart!`);
+      } else {
+        this.showLumiHint('Welcome back to Rootbound Village!');
+      }
     });
     document.getElementById('btn-quests').addEventListener('click', () => {
       if (this.mode === 'quest') this.closeQuestModal();

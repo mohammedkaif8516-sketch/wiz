@@ -158,7 +158,22 @@ class MiniBoss {
     ctx.translate(this.x, this.y);
     if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
 
-    drawSubtleCoreGlow(ctx, 0, -4, this.isFinalBoss ? 42 : 34, this.color, time, 0, 1.15);
+    const telegraphing = this.active && this.attackTimer > 0 && this.attackTimer <= 0.42;
+    drawSubtleCoreGlow(ctx, 0, -4, this.isFinalBoss ? 42 : 34, this.color, time, 0, telegraphing ? 2.1 : 1.15);
+    if (telegraphing) {
+      const p = this.attackTimer / 0.42;
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(PALETTE.gold, 0.85);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, (this.isFinalBoss ? 42 : 36) + p * 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.gold;
+      ctx.font = '900 16px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', 0, -(this.isFinalBoss ? 50 : 44));
+      ctx.restore();
+    }
     ctx.rotate(time * (this.isFinalBoss ? 1.8 : 1.2) * this.dir);
     ctx.fillStyle = this.isFinalBoss ? '#1c103b' : '#193626';
     ctx.beginPath();

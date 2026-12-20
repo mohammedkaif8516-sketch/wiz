@@ -1074,3 +1074,35 @@ body.is-touch .spell-slot { padding: 4px 8px; min-height: 28px; font-size: 9.5px
   left: calc(14px + env(safe-area-inset-left, 0px));
   right: calc(14px + env(safe-area-inset-right, 0px));
 }
+
+/* ===== Intuitive UX Patch ===== */
+body.is-touch .controls-bar {
+  display: none;
+}
+
+body.is-touch .spell-key {
+  display: none;
+}
+
+.spell-ico {
+  font-size: 12px;
+  margin-right: 2px;
+}
+
+.spell-cost {
+  opacity: 0.68;
+  font-size: 10px;
+  margin-left: 2px;
+}
+
+.egg-need-badge {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff6cc;
+  background: rgba(255, 213, 74, 0.16);
+  border: 1px solid rgba(255, 213, 74, 0.55);
+}

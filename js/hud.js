@@ -81,12 +81,19 @@ class UIManager {
   }
 
   renderSpellBar(selectedIdx, onSelect) {
+    const meta = {
+      lightBolt:   { icon: '✦', short: 'Bolt' },
+      vineGrab:    { icon: '🌿', short: 'Vine' },
+      frostShield: { icon: '❄', short: 'Shield' },
+      fireBurst:   { icon: '🔥', short: 'Burst' }
+    };
     this.spellBarEl.innerHTML = '';
     SPELLS.forEach((sp, i) => {
+      const m = meta[sp.id] || { icon: '✦', short: sp.name };
       const btn = document.createElement('button');
       btn.className = 'spell-slot' + (i === selectedIdx ? ' selected' : '');
-      btn.innerHTML = `<span style="color:${sp.color}">[${sp.key}]</span> ${sp.name} <span style="opacity:0.6">(${sp.mana})</span>`;
-      btn.title = sp.desc;
+      btn.innerHTML = `<span class="spell-key" style="color:${sp.color}">[${sp.key}]</span> <span class="spell-ico" style="color:${sp.color}">${m.icon}</span> ${m.short} <span class="spell-cost">${sp.mana}</span>`;
+      btn.title = `${sp.name} (${sp.mana} Mana): ${sp.desc}`;
       btn.addEventListener('click', () => onSelect(i));
       this.spellBarEl.appendChild(btn);
     });
