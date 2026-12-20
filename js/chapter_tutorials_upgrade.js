@@ -256,5 +256,36 @@
     if (pauseOverlay) pauseOverlay.classList.remove('active');
     g.mode = 'playing';
   }, true);
+
+  // Sync Hatchery egg labels to show "Name (Title)" (e.g. "Somnus (Dream Dragon)")
+  const syncHatcheryEggNames = () => {
+    if (typeof DRAGON_TYPES === 'undefined') return;
+    const overlay = document.getElementById('hatchery-overlay');
+    if (!overlay || !overlay.classList.contains('active')) return;
+
+    const defs = Object.values(DRAGON_TYPES).filter(d => d && d.name && d.title && d.name !== d.title);
+    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const txt = node.nodeValue;
+      if (!txt || txt.trim().length < 4) continue;
+      for (const def of defs) {
+        if (txt.includes(def.title) && !txt.includes(def.name)) {
+          node.nodeValue = txt.replace(def.title, `${def.name} (${def.title})`);
+          break;
+        }
+      }
+    }
+  };
+
+  const hatchOverlay = document.getElementById('hatchery-overlay');
+  if (hatchOverlay && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncHatcheryEggNames).observe(hatchOverlay, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
   
 })();
