@@ -2739,21 +2739,10 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => {
-      if (this.tutorial) this.tutorial.skip();
-    });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); });
     const replayTut = document.getElementById('btn-replay-tut');
-    if (replayTut) replayTut.addEventListener('click', () => {
-      if (this.tutorial) this.tutorial.reset();
-      this.togglePause();
-    });
-    const replayTut = document.getElementById('btn-replay-tut');
-    if (replayTut) replayTut.addEventListener('click', () => {
-      this.visualTutStep = 0;
-      this._tutBrewed = false;
-      this.togglePause();
-      if (this.tutorial) this.tutorial.update(dtBase);
-    });
+    if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
+
 
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
