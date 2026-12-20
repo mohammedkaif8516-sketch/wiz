@@ -36,10 +36,12 @@ class InputManager {
         }
       }
       this.keys[e.code] = true;
+      this.syncKeyVisuals();
     });
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
+      this.syncKeyVisuals();
     });
 
     const bindHold = (id, field) => {
@@ -116,6 +118,20 @@ class InputManager {
     };
     bindTap('touch-interact', callbacks.onInteract);
     bindTap('touch-cast', callbacks.onCast);
+  }
+
+  syncKeyVisuals() {
+    const map = [
+      ['touch-left',     this.isLeft()],
+      ['touch-right',    this.isRight()],
+      ['touch-jump',     this.isJump()],
+      ['touch-interact', !!this.keys.KeyE],
+      ['touch-cast',     !!this.keys.KeyF]
+    ];
+    for (const [id, active] of map) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('pressed', active);
+    }
   }
 
   isLeft() { return !!(this.keys.ArrowLeft || this.keys.KeyA || this.touch.left); }

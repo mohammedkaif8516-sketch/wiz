@@ -68,6 +68,15 @@
   <!-- Spell Selector Bar -->
   <div class="glass-panel" id="spell-bar"></div>
 
+  <!-- Visual Interactive Tutorial Banner -->
+  <div class="glass-panel" id="interactive-tut">
+    <div class="itut-left">
+      <span class="itut-step" id="itut-step">Step 1/5</span>
+      <span class="itut-text" id="itut-text">Move Left or Right</span>
+    </div>
+    <button class="neon-btn small" id="btn-skip-tut" style="min-height:26px;padding:3px 9px;font-size:10px;">Skip</button>
+  </div>
+
   <!-- Lumi Hint Toast (Tap to dismiss) -->
   <div class="glass-panel" id="lumi-toast" title="Tap to dismiss"></div>
 
@@ -78,7 +87,6 @@
     <p class="title-desc">Journey across all 5 realms—from Rootbound Village &amp; Whispering Woods to the dark Glimmer Caves, wind-swept Fairy Canopy, misty Witch's Bog, and crackling Wizard's Spire. Hatch 6 dragon species, brew 9 potions, restore the village, and defeat Malakor the Rootbound Lich!</p>
     <div class="btn-row">
       <button class="neon-btn" id="btn-start">Enter Whispering Woods</button>
-      <button class="neon-btn lime" id="btn-title-tutorial">How to Play</button>
       <button class="neon-btn" id="btn-title-mute">Audio: On</button>
       <button class="neon-btn js-fs" id="btn-title-fullscreen">Fullscreen</button>
       <button class="neon-btn js-install" id="btn-title-install" hidden>Install App</button>
@@ -180,26 +188,6 @@
     </div>
   </div>
 
-  <!-- Comprehensive Beginner's Guide / Tutorial Modal -->
-  <div class="overlay" id="tutorial-overlay">
-    <div class="glass-panel studio-modal">
-      <div class="modal-header">
-        <div>
-          <h2 class="soft-heading" id="tut-modal-title" style="margin:0;font-size:18px;">How to Play — Keeper's Guide</h2>
-          <div id="tut-modal-sub" style="font-size:11.5px;color:rgba(206,224,240,0.75);margin-top:2px;">Everything you need to survive, brew, hatch dragons, and cleanse all 5 realms.</div>
-        </div>
-        <button class="neon-btn small magenta" id="btn-close-tutorial">Close</button>
-      </div>
-      <div class="modal-tabs" id="tut-tabs"></div>
-      <div class="modal-body" id="tut-modal-body"></div>
-      <div class="tut-footer">
-        <button class="neon-btn small" id="btn-tut-prev">&larr; Previous</button>
-        <span id="tut-step-indicator" style="font-size:11.5px;font-weight:700;color:var(--cyan);">1 / 6</span>
-        <button class="neon-btn small lime" id="btn-tut-next">Next &rarr;</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Victory Overlay (Stage 6) -->
   <div class="overlay" id="victory-overlay">
     <div class="glass-panel modal-box" style="max-width:480px;border-color:rgba(255,213,74,0.58);">
@@ -223,7 +211,7 @@
       <p id="perf-status-note" style="font-size:12.5px;color:rgba(210,228,242,0.78);margin:0 0 18px;">The World Tree rests in calm starlight.</p>
       <div class="btn-row" style="margin-bottom:10px;">
         <button class="neon-btn small" id="btn-resume">Resume</button>
-        <button class="neon-btn small lime" id="btn-pause-tutorial">How to Play</button>
+        <button class="neon-btn small lime" id="btn-replay-tut">Replay Tutorial</button>
         <button class="neon-btn small" id="btn-graphics">Graphics: High</button>
       </div>
       <div class="btn-row" style="margin-bottom:10px;">
@@ -265,13 +253,13 @@
   <!-- Touch Controls (Mobile / Touch Devices Only, Multi-touch, >= 56px) -->
   <div id="touch-controls">
     <div class="touch-cluster">
-      <button class="touch-btn" id="touch-left" aria-label="Move Left">&larr;</button>
-      <button class="touch-btn" id="touch-right" aria-label="Move Right">&rarr;</button>
+      <button class="touch-btn" id="touch-left" aria-label="Move Left"><span>&larr;</span><span class="desk-key">A</span></button>
+      <button class="touch-btn" id="touch-right" aria-label="Move Right"><span>&rarr;</span><span class="desk-key">D</span></button>
     </div>
     <div class="touch-cluster">
-      <button class="touch-btn" id="touch-interact" aria-label="Interact">E</button>
-      <button class="touch-btn" id="touch-cast" aria-label="Cast Spell">&#10022;</button>
-      <button class="touch-btn jump-lg" id="touch-jump" aria-label="Jump">&uarr;</button>
+      <button class="touch-btn" id="touch-interact" aria-label="Interact"><span>E</span><span class="desk-key">USE</span></button>
+      <button class="touch-btn" id="touch-cast" aria-label="Cast Spell"><span>&#10022;</span><span class="desk-key">F</span></button>
+      <button class="touch-btn jump-lg" id="touch-jump" aria-label="Jump"><span>&uarr;</span><span class="desk-key">SPACE</span></button>
     </div>
   </div>
 </div>
