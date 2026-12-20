@@ -5,90 +5,195 @@ const path = require('path');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 
-const CHAPTER_TRACKER_JS = `'use strict';
+const UPGRADE_JS = `'use strict';
 
 // =========================================================================
-// CHAPTER-AWARE QUEST TRACKER (KEEPS "VILLAGE RESTORED!" IN CHAPTER 1 ONLY)
+// UNIFIED CHAPTER 2-10 TUTORIAL UPGRADE (CHAPTER 1 POLISH & MOBILE UX)
 // =========================================================================
-(function initChapterTracker() {
-  if (typeof Game === 'undefined') return;
-
-  const CHAPTER_META = {
-    2:  { title: 'CHAPTER 2: EMBERS OF THE RIFT',      clear: 'Ashen Rift Sealed! Advance to Chapter 3.' },
-    3:  { title: 'CHAPTER 3: CHRONO-ABYSS',            clear: 'Primordial Rift Restored! Advance to Chapter 4.' },
-    4:  { title: 'CHAPTER 4: CELESTIAL FORGE',         clear: 'Zenith Crowned! Advance to Chapter 5.' },
-    5:  { title: 'CHAPTER 5: THE DREAMING VEIL',       clear: 'World Heart Awakened! Advance to Chapter 6.' },
-    6:  { title: 'CHAPTER 6: ASTRAL SINGULARITY',      clear: 'Singularity Transcended! Advance to Chapter 7.' },
-    7:  { title: 'CHAPTER 7: THE BOREAL CITADEL',      clear: 'Boreal Crown Awakened! Advance to Chapter 8.' },
-    8:  { title: 'CHAPTER 8: THE GILDED DUNES',        clear: 'Gilded Crown Claimed! Advance to Chapter 9.' },
-    9:  { title: 'CHAPTER 9: TEMPEST ARCHIPELAGO',     clear: 'Tempest Calmed! Advance to Final Chapter 10.' },
-    10: { title: 'CHAPTER 10: THE FIRST DAWN',         clear: 'Saga Complete! The First Dawn shines eternal.' }
+(function upgradeChapterTutorials() {
+  const CH_TARGETS = {
+    2:  { level: 'level6',  t: [{ x: 290, y: 580, lbl: 'Ember Core' },        { x: 470, y: 560, lbl: 'Thermal Geyser' },   { x: 490, y: 458, lbl: 'Magma Egg' }] },
+    3:  { level: 'level9',  t: [{ x: 295, y: 582, lbl: 'Abyssal Pearl' },     { x: 460, y: 580, lbl: 'Jelly-Pad' },        { x: 495, y: 365, lbl: 'Tidal Egg' }] },
+    4:  { level: 'level12', t: [{ x: 295, y: 582, lbl: 'Starmetal Ingot' },   { x: 470, y: 480, lbl: 'Gravity Well' },     { x: 505, y: 315, lbl: 'Forge Egg' }] },
+    5:  { level: 'level15', t: [{ x: 300, y: 582, lbl: 'Dream Petal' },       { x: 470, y: 535, lbl: 'Dream Mirror' },     { x: 810, y: 482, lbl: 'Dream Egg' }] },
+    6:  { level: 'level18', t: [{ x: 310, y: 582, lbl: 'Singularity Dust' },  { x: 565, y: 505, lbl: 'Slingshot' },        { x: 840, y: 448, lbl: 'Horizon Egg' }] },
+    7:  { level: 'level21', t: [{ x: 310, y: 582, lbl: 'Boreal Shard' },      { x: 610, y: 500, lbl: 'Aurora Stream' },    { x: 900, y: 438, lbl: 'Boreal Egg' }] },
+    8:  { level: 'level24', t: [{ x: 310, y: 582, lbl: 'Sunstone Shard' },    { x: 485, y: 565, lbl: 'Dune Spiral' },      { x: 525, y: 338, lbl: 'Dune Egg' }] },
+    9:  { level: 'level27', t: [{ x: 310, y: 582, lbl: 'Stormglass' },        { x: 485, y: 550, lbl: 'Lightning Conduit' },{ x: 525, y: 334, lbl: 'Volt Egg' }] },
+    10: { level: 'level30', t: [{ x: 310, y: 582, lbl: 'Dawn Petal' },        { x: 485, y: 545, lbl: 'Dawn Prism' },       { x: 525, y: 328, lbl: 'Dawn Egg' }] }
   };
 
-  function applyChapterBanner(game) {
-    const ch = (game.level && game.level.chapter) || 1;
-    if (ch <= 1) return; // Chapter 1 keeps its normal village quests / "Village Restored!"
+  function hideTutorialChrome() {
+    const hud = document.getElementById('tut-hud');
+    const ptr = document.getElementById('tut-pointer');
+    if (hud) hud.classList.remove('visible');
+    if (ptr) ptr.classList.remove('visible');
+    document.querySelectorAll('.tut-spotlight').forEach(el => el.classList.remove('tut-spotlight'));
+  }
 
-    const box = document.getElementById('quest-tracker') || document.querySelector('.quest-tracker');
-    if (!box) return;
-
-    const meta = CHAPTER_META[ch] || { title: \`CHAPTER \${ch}\`, clear: 'Chapter Complete! Step into the Portal.' };
-    const boss = game.miniBoss;
-    const bossAlive = !!(boss && !boss.defeated);
-
-    let msg;
-    if (bossAlive) {
-      msg = \`Defeat \${boss.name} to unseal the portal.\`;
-    } else if (boss && boss.isFinalBoss) {
-      msg = meta.clear;
-    } else {
-      msg = \`Realm Cleared! Enter the Portal [E] to continue.\`;
-    }
-
-    const titleEl = box.querySelector('#quest-tracker-title, .qt-title, .quest-title, strong, h4') || box.firstElementChild;
-    const descEl  = box.querySelector('#quest-tracker-desc, .qt-desc, .quest-desc, p, span') || box.lastElementChild;
-
-    if (titleEl && descEl && titleEl !== descEl) {
-      titleEl.textContent = meta.title;
-      descEl.textContent = msg;
-    } else {
-      box.innerHTML = \`<div style="font-weight:800;font-size:10.5px;letter-spacing:0.6px;color:#ffd54a;">\${meta.title}</div><div style="font-size:11.5px;margin-top:2px;">\${msg}</div>\`;
+  function pointToElement(el) {
+    document.querySelectorAll('.tut-spotlight').forEach(n => n.classList.remove('tut-spotlight'));
+    const ptr = document.getElementById('tut-pointer');
+    if (el && el.offsetParent !== null) {
+      el.classList.add('tut-spotlight');
+      if (ptr) {
+        const r = el.getBoundingClientRect();
+        const above = r.top > 76;
+        ptr.style.left = \`\${Math.round(r.left + r.width / 2)}px\`;
+        ptr.style.top = \`\${Math.round(above ? r.top - 10 : r.bottom + 10)}px\`;
+        ptr.classList.toggle('point-up', !above);
+        ptr.classList.add('visible');
+      }
+    } else if (ptr) {
+      ptr.classList.remove('visible');
     }
   }
 
-  // Wrap updateQuestTracker if it exists on Game
-  if (typeof Game.prototype.updateQuestTracker === 'function') {
-    const origUpdate = Game.prototype.updateQuestTracker;
-    Game.prototype.updateQuestTracker = function () {
-      const res = origUpdate.apply(this, arguments);
-      applyChapterBanner(this);
-      return res;
+  // Draw Chapter-1-style pulsing world beacon + off-screen directional edge arrow
+  function drawEnhancedBeacon(ctx, camX, camY, w, h, t, target) {
+    if (!target) return;
+    const sx = target.x - camX;
+    const sy = target.y - camY;
+
+    ctx.save();
+    if (sx > 24 && sx < w - 24 && sy > 24 && sy < h - 24) {
+      // On-screen pulsing beacon + bobbing down-arrow
+      const pulse = 22 + Math.sin(t * 5.2) * 4;
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const bob = Math.sin(t * 6) * 4;
+      ctx.fillStyle = PALETTE.gold;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 24 + bob);
+      ctx.lineTo(sx - 7, sy - 35 + bob);
+      ctx.lineTo(sx + 7, sy - 35 + bob);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = '800 10.5px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#fff6cc';
+      ctx.textAlign = 'center';
+      ctx.fillText(target.lbl.toUpperCase(), sx, sy - 41 + bob);
+    } else {
+      // Off-screen directional edge indicator
+      const goRight = sx >= w - 24;
+      const ex = goRight ? w - 64 : 64;
+      const ey = Math.max(96, Math.min(h - 110, sy));
+      const dist = Math.max(1, Math.round(Math.abs(sx - w / 2) / 10));
+      const bob = Math.sin(t * 6) * 4;
+
+      ctx.fillStyle = 'rgba(10, 8, 28, 0.86)';
+      ctx.strokeStyle = PALETTE.gold;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(ex - 54, ey - 16, 108, 32, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fff6cc';
+      ctx.font = '800 10px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(goRight ? \`\${target.lbl} →\` : \`← \${target.lbl}\`, ex + (goRight ? bob * 0.4 : -bob * 0.4), ey - 2);
+      ctx.fillStyle = PALETTE.gold;
+      ctx.font = '700 9px "Trebuchet MS", sans-serif';
+      ctx.fillText(\`\${dist}m\`, ex, ey + 11);
+    }
+    ctx.restore();
+  }
+
+  const CLASSES = [
+    [2,  typeof Chapter2Manager  !== 'undefined' ? Chapter2Manager  : null],
+    [3,  typeof Chapter3Manager  !== 'undefined' ? Chapter3Manager  : null],
+    [4,  typeof Chapter4Manager  !== 'undefined' ? Chapter4Manager  : null],
+    [5,  typeof Chapter5Manager  !== 'undefined' ? Chapter5Manager  : null],
+    [6,  typeof Chapter6Manager  !== 'undefined' ? Chapter6Manager  : null],
+    [7,  typeof Chapter7Manager  !== 'undefined' ? Chapter7Manager  : null],
+    [8,  typeof Chapter8Manager  !== 'undefined' ? Chapter8Manager  : null],
+    [9,  typeof Chapter9Manager  !== 'undefined' ? Chapter9Manager  : null],
+    [10, typeof Chapter10Manager !== 'undefined' ? Chapter10Manager : null]
+  ];
+
+  for (const [chNum, Cls] of CLASSES) {
+    if (!Cls || !Cls.prototype) continue;
+    const origUpdate = Cls.prototype.updateTutorial;
+
+    Cls.prototype.updateTutorial = function () {
+      const g = this.game;
+      const cfg = CH_TARGETS[chNum];
+
+      // Auto-hide if paused, in menu, or player left this chapter's intro level
+      if (g.level && g.level.chapter === chNum) {
+        if (this.tutDone || g.level.id !== cfg.level || g.mode === 'paused' || g.mode === 'title' || g.mode === 'gameover' || g.mode === 'victory') {
+          if (!g.tutorial || g.tutorial.done) hideTutorialChrome();
+          return;
+        }
+      }
+
+      if (origUpdate) origUpdate.call(this);
+
+      // Enhance mobile spotlighting on Hatchery steps (Steps 3 & 4)
+      if (!this.tutDone && g.level && g.level.id === cfg.level) {
+        const isTouch = document.body.classList.contains('is-touch');
+        if (isTouch) {
+          const actEl = document.getElementById('tut-hud-action');
+          if (actEl) {
+            actEl.innerHTML = actEl.innerHTML
+              .replace(/Open Hatchery.*?\[H\]/i, 'Tap <span class="tut-kbd">HATCHERY</span>')
+              .replace(/Press <span class="tut-kbd">X<\/span>/i, 'Tap <span class="tut-kbd">🐉</span>');
+          }
+        }
+        // Step 4: if already inside My Dragons tab, spotlight the "Fly With Me" button directly
+        if (this.tutStep === 4 && g.mode === 'hatchery') {
+          const flyBtn = document.querySelector('[data-comp]:not(.lime)');
+          if (flyBtn && flyBtn.offsetParent !== null) {
+            pointToElement(flyBtn);
+          }
+        }
+      }
+    };
+
+    Cls.prototype.drawTutorialWorld = function (ctx, camX, camY, w, h, t) {
+      const g = this.game;
+      const cfg = CH_TARGETS[chNum];
+      if (!cfg || this.tutDone || g.level.id !== cfg.level || g.mode !== 'playing') return;
+      const target = cfg.t[this.tutStep];
+      if (target) drawEnhancedBeacon(ctx, camX, camY, w, h, t, target);
     };
   }
 
-  // Wrap loadLevel so the tracker updates immediately when entering any chapter/level
-  if (typeof Game.prototype.loadLevel === 'function') {
-    const origLoad = Game.prototype.loadLevel;
-    Game.prototype.loadLevel = function () {
-      const res = origLoad.apply(this, arguments);
-      applyChapterBanner(this);
-      return res;
-    };
-  }
-
-  // Keep tracker in sync right after boss defeat
-  if (typeof Game.prototype.saveProgress === 'function') {
-    const origSave = Game.prototype.saveProgress;
-    Game.prototype.saveProgress = function () {
-      applyChapterBanner(this);
-      return origSave.apply(this, arguments);
-    };
+  // Hook Pause Menu "Replay Tutorial" so it replays the CURRENT chapter's tutorial
+  if (typeof Game !== 'undefined' && Game.prototype) {
+    const origBind = Game.prototype.bindUIEvents;
+    if (typeof origBind === 'function') {
+      Game.prototype.bindUIEvents = function () {
+        const res = origBind.apply(this, arguments);
+        const replayBtn = document.getElementById('btn-replay-tutorial');
+        if (replayBtn) {
+          replayBtn.addEventListener('click', () => {
+            const ch = (this.level && this.level.chapter) || 1;
+            const mgr = ch >= 2 ? this['ch' + ch] : null;
+            if (mgr && typeof mgr.resetTutorial === 'function') {
+              mgr.resetTutorial();
+              const cfg = CH_TARGETS[ch];
+              if (cfg && this.level.id !== cfg.level) this.travelToLevel(cfg.level);
+            }
+          });
+        }
+        return res;
+      };
+    }
   }
 })();
 `;
 
 const jsDir = path.join(process.cwd(), 'js');
-const targetJs = path.join(jsDir, 'chapter_tracker.js');
+const targetJs = path.join(jsDir, 'chapter_tutorials_upgrade.js');
 const indexPath = path.join(process.cwd(), 'index.html');
 
 if (!fs.existsSync(indexPath)) {
@@ -97,23 +202,23 @@ if (!fs.existsSync(indexPath)) {
 }
 
 if (DRY_RUN) {
-  console.log('[DRY-RUN] Would create js/chapter_tracker.js');
+  console.log('[DRY-RUN] Would create js/chapter_tutorials_upgrade.js');
 } else {
   if (!fs.existsSync(jsDir)) fs.mkdirSync(jsDir, { recursive: true });
-  fs.writeFileSync(targetJs, CHAPTER_TRACKER_JS, 'utf8');
-  console.log('[CREATED] js/chapter_tracker.js');
+  fs.writeFileSync(targetJs, UPGRADE_JS, 'utf8');
+  console.log('[CREATED] js/chapter_tutorials_upgrade.js');
 }
 
 const htmlBefore = fs.readFileSync(indexPath, 'utf8');
-if (htmlBefore.includes('js/chapter_tracker.js')) {
-  console.log('[NOOP] index.html already loads js/chapter_tracker.js');
+if (htmlBefore.includes('js/chapter_tutorials_upgrade.js')) {
+  console.log('[NOOP] index.html already loads js/chapter_tutorials_upgrade.js');
 } else {
   const htmlAfter = htmlBefore.replace(
     `<script src="js/game.js"></script>`,
-    `<script src="js/game.js"></script>\n<script src="js/chapter_tracker.js"></script>`
+    `<script src="js/game.js"></script>\n<script src="js/chapter_tutorials_upgrade.js"></script>`
   );
   if (DRY_RUN) {
-    console.log('[DRY-RUN] Would inject js/chapter_tracker.js into index.html');
+    console.log('[DRY-RUN] Would inject js/chapter_tutorials_upgrade.js into index.html');
   } else {
     fs.copyFileSync(indexPath, `${indexPath}.bak`);
     fs.writeFileSync(indexPath, htmlAfter, 'utf8');
