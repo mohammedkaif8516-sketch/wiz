@@ -1211,3 +1211,13 @@ body.is-touch .desk-key {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
 }
+
+
+/* ===== Larger Mobile Jump Button ===== */
+body.is-touch .touch-btn.jump-lg {
+  width: 84px;
+  height: 84px;
+  min-width: 84px;
+  min-height: 84px;
+  font-size: 28px;
+}
