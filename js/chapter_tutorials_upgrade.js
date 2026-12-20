@@ -166,50 +166,68 @@
     'level33', 'level38', 'level43', 'level48', 'level53'
   ]);
 
-  if (typeof Game !== 'undefined' && Game.prototype) {
-    const syncReplayBtn = (game) => {
-      const replayBtn = document.getElementById('btn-replay-tutorial');
-      if (!replayBtn || !game || !game.level) return;
-      replayBtn.hidden = !CHAPTER_INTRO_LEVELS.has(game.level.id);
-    };
+  let activeGame = null;
 
+  const syncReplayBtn = (game) => {
+    const g = game || activeGame || window.game;
+    const replayBtn = document.getElementById('btn-replay-tutorial');
+    if (!replayBtn || !g || !g.level) return;
+    replayBtn.hidden = !CHAPTER_INTRO_LEVELS.has(g.level.id);
+  };
+
+  if (typeof Game !== 'undefined' && Game.prototype) {
     const origLoad = Game.prototype.loadLevel;
     if (typeof origLoad === 'function') {
       Game.prototype.loadLevel = function () {
+        activeGame = this;
         const res = origLoad.apply(this, arguments);
-        syncReplayBtn(this);
-        return res;
-      };
-    }
-
-    const origBind = Game.prototype.bindUIEvents;
-    if (typeof origBind === 'function') {
-      Game.prototype.bindUIEvents = function () {
-        const res = origBind.apply(this, arguments);
-        const replayBtn = document.getElementById('btn-replay-tutorial');
-        if (replayBtn) {
-          // Capturing listener intercepts clicks in Ch.2–15 before Ch.1's handler runs
-          replayBtn.addEventListener('click', (e) => {
-            const ch = (this.level && this.level.chapter) || 1;
-            if (ch < 2) return; // Let Chapter 1's normal handler run on Level 1
-
-            e.preventDefault();
-            e.stopImmediatePropagation();
-
-            const mgr = this['ch' + ch];
-            if (mgr && typeof mgr.resetTutorial === 'function') {
-              if (this.tutorial) this.tutorial.done = true;
-              mgr.resetTutorial();
-            }
-            const pauseOverlay = document.getElementById('pause-overlay');
-            if (pauseOverlay) pauseOverlay.classList.remove('active');
-            this.mode = 'playing';
-          }, true);
+        // Never allow Chapter 1's tutorial to bleed into Chapters 2–15
+        if (this.level && (this.level.chapter || 1) >= 2 && this.tutorial && !this.tutorial.done) {
+          this.tutorial.done = true;
+          if (typeof this.tutorial.hideUI === 'function') this.tutorial.hideUI();
         }
         syncReplayBtn(this);
         return res;
       };
     }
   }
+
+  // Intercept at document capture phase so this ALWAYS runs before button listeners
+  document.addEventListener('click', (e) => {
+    const g = activeGame || window.game;
+    if (!g || !g.level) return;
+
+    // Keep Replay button visibility synced whenever Pause is opened
+    if (e.target && e.target.closest && e.target.closest('#btn-pause')) {
+      setTimeout(() => syncReplayBtn(g), 0);
+      return;
+    }
+
+    const replayBtn = e.target && e.target.closest && e.target.closest('#btn-replay-tutorial');
+    if (!replayBtn) return;
+
+    const ch = g.level.chapter || 1;
+    if (ch < 2) return; // Level 1 uses its normal Chapter 1 replay handler
+
+    // Block Chapter 1's handler completely
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    if (g.tutorial) {
+      g.tutorial.done = true;
+      if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
+    }
+
+    const mgr = g['ch' + ch];
+    if (mgr && typeof mgr.resetTutorial === 'function') {
+      mgr.resetTutorial();
+      if (typeof mgr.updateTutorial === 'function') mgr.updateTutorial();
+    }
+
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) pauseOverlay.classList.remove('active');
+    g.mode = 'playing';
+  }, true);
   
 })();
