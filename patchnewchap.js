@@ -30,214 +30,130 @@ function patchFile(relPath, fn) {
 let count = 0;
 
 // -------------------------------------------------------------------------
-// 1. index.html: Load chapter2_data.js & chapter2_systems.js + Dragon Strike button
+// 1. index.html: Load chapter3_data.js & chapter3_systems.js + Ch.3 Victory button
 // -------------------------------------------------------------------------
 if (patchFile('index.html', (src) => {
   let out = src;
-  if (!out.includes('js/chapter2_data.js')) {
+  if (!out.includes('js/chapter3_data.js')) {
     out = out.replace(
-      `<script src="js/world.js"></script>`,
-      `<script src="js/world.js"></script>\n<script src="js/chapter2_data.js"></script>`
+      `<script src="js/chapter2_data.js"></script>`,
+      `<script src="js/chapter2_data.js"></script>\n<script src="js/chapter3_data.js"></script>`
     );
   }
-  if (!out.includes('js/chapter2_systems.js')) {
+  if (!out.includes('js/chapter3_systems.js')) {
     out = out.replace(
-      `<script src="js/game.js"></script>`,
-      `<script src="js/chapter2_systems.js"></script>\n<script src="js/game.js"></script>`
+      `<script src="js/chapter2_systems.js"></script>`,
+      `<script src="js/chapter2_systems.js"></script>\n<script src="js/chapter3_systems.js"></script>`
     );
   }
-  if (!out.includes('id="touch-dragon"')) {
+  if (!out.includes('id="btn-victory-ch3"')) {
     out = out.replace(
-      `<button class="touch-btn" id="touch-cast"`,
-      `<button class="touch-btn dragon-strike-btn" id="touch-dragon" aria-label="Dragon Strike" hidden><span>🐉</span><span class="desk-key dragon-cd">X</span></button>\n      <button class="touch-btn" id="touch-cast"`
-    );
-  }
-  if (!out.includes('id="btn-victory-ch2"')) {
-    out = out.replace(
-      `<button class="neon-btn small lime" id="btn-victory-continue">Continue Exploring</button>`,
-      `<button class="neon-btn small magenta" id="btn-victory-ch2" hidden>Enter Chapter 2!</button>\n        <button class="neon-btn small lime" id="btn-victory-continue">Continue Exploring</button>`
+      `<button class="neon-btn small magenta" id="btn-victory-ch2" hidden>Enter Chapter 2!</button>`,
+      `<button class="neon-btn small magenta" id="btn-victory-ch2" hidden>Enter Chapter 2!</button>\n        <button class="neon-btn small gold" id="btn-victory-ch3" hidden>Enter Chapter 3!</button>`
     );
   }
   return out;
 })) count++;
 
 // -------------------------------------------------------------------------
-// 2. js/player.js: Skip phased-out astral platforms during collision
-// -------------------------------------------------------------------------
-if (patchFile('js/player.js', (src) => {
-  if (src.includes('if (p.phasedOut) continue;')) return src;
-  return src.replace(
-    `      for (const p of level.platforms) {\n        if (this.x + 12 > p.x && this.x - 12 < p.x + p.w) {`,
-    `      for (const p of level.platforms) {\n        if (p.phasedOut) continue;\n        if (this.x + 12 > p.x && this.x - 12 < p.x + p.w) {`
-  );
-})) count++;
-
-// -------------------------------------------------------------------------
-// 3. js/input.js: Bind [X] key & #touch-dragon button for Dragon Strike
-// -------------------------------------------------------------------------
-if (patchFile('js/input.js', (src) => {
-  let out = src;
-  if (!out.includes("e.code === 'KeyX'")) {
-    out = out.replace(
-      `        if (e.code === 'KeyF' && callbacks.onCast) callbacks.onCast();`,
-      `        if (e.code === 'KeyF' && callbacks.onCast) callbacks.onCast();\n        if (e.code === 'KeyX' && callbacks.onDragonStrike) callbacks.onDragonStrike();`
-    );
-  }
-  if (!out.includes("'touch-dragon'")) {
-    out = out.replace(
-      `    bindTap('touch-cast', callbacks.onCast);`,
-      `    bindTap('touch-cast', callbacks.onCast);\n    bindTap('touch-dragon', callbacks.onDragonStrike);`
-    );
-    out = out.replace(
-      `      ['touch-cast',     !!this.keys.KeyF]`,
-      `      ['touch-cast',     !!this.keys.KeyF],\n      ['touch-dragon',   !!this.keys.KeyX]`
-    );
-  }
-  return out;
-})) count++;
-
-// -------------------------------------------------------------------------
-// 4. js/game.js: Wire Chapter2Manager, potions, skies, phase platforms, map & victory
+// 2. js/game.js: Wire Chapter3Manager, potions, skies, warp pads, interact & victory
 // -------------------------------------------------------------------------
 if (patchFile('js/game.js', (src) => {
   let out = src;
 
   // Constructor
-  if (!out.includes('this.ch2 = new Chapter2Manager(this)')) {
+  if (!out.includes('this.ch3 = new Chapter3Manager(this)')) {
     out = out.replace(
-      `    this.tutorial = new InteractiveTutorial(this);`,
-      `    this.tutorial = new InteractiveTutorial(this);\n    this.ch2 = new Chapter2Manager(this);`
+      `    this.ch2 = new Chapter2Manager(this);`,
+      `    this.ch2 = new Chapter2Manager(this);\n    this.ch3 = new Chapter3Manager(this);`
     );
   }
 
-  // Save & restore Chapter 2 tutorial + auto-unlock Level 6 if Level 5 already cleared
-  if (!out.includes('ch2TutStep:')) {
+  // Save & restore Chapter 3 tutorial + auto-unlock Level 9 if Level 8 already cleared
+  if (!out.includes('ch3TutStep:')) {
     out = out.replace(
-      `        tutStep: this.tutorial ? this.tutorial.step : 12,`,
-      `        tutStep: this.tutorial ? this.tutorial.step : 12,\n        ch2TutStep: this.ch2 ? this.ch2.tutStep : 0,\n        ch2TutDone: this.ch2 ? this.ch2.tutDone : false,`
+      `        ch2TutDone: this.ch2 ? this.ch2.tutDone : false,`,
+      `        ch2TutDone: this.ch2 ? this.ch2.tutDone : false,\n        ch3TutStep: this.ch3 ? this.ch3.tutStep : 0,\n        ch3TutDone: this.ch3 ? this.ch3.tutDone : false,`
     );
     out = out.replace(
-      `      if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));`,
-      `      if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));\n      if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');\n      if (this.ch2 && typeof data.ch2TutStep === 'number') {\n        this.ch2.tutStep = data.ch2TutStep;\n        this.ch2.tutDone = !!data.ch2TutDone;\n      }`
-    );
-  }
-
-  // Drink effects for the 4 new Chapter 2 potions
-  if (!out.includes("potionId === 'magmaBrew'")) {
-    out = out.replace(
-      `    else if (potionId === 'goldenElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 8; msg = 'Golden Elixir: Full Restore & Aura!'; }`,
-      `    else if (potionId === 'goldenElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 8; msg = 'Golden Elixir: Full Restore & Aura!'; }\n    else if (potionId === 'magmaBrew') { this.player.buffs.firePower = 30; msg = 'Magma Brew: +Spell Power (30s)!'; }\n    else if (potionId === 'astralDraught') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 25; msg = 'Astral Draught: Full Mana & Speed!'; }\n    else if (potionId === 'venomVial') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3); this.player.shieldActive = true; msg = 'Venom Vial: +3 Hearts & Shield!'; }\n    else if (potionId === 'eclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Eclipse Elixir: Full Restore & 12s Aura!'; }`
+      `      if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');`,
+      `      if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');\n      if (this.clearedLevels.includes('level8') && !this.unlockedLevels.includes('level9')) this.unlockedLevels.push('level9');\n      if (this.ch3 && typeof data.ch3TutStep === 'number') {\n        this.ch3.tutStep = data.ch3TutStep;\n        this.ch3.tutDone = !!data.ch3TutDone;\n      }`
     );
   }
 
-  // Dynamic Codex count & Map count
+  // Drink effects for the 4 new Chapter 3 potions
+  if (!out.includes("potionId === 'tidalElixir'")) {
+    out = out.replace(
+      `    else if (potionId === 'eclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Eclipse Elixir: Full Restore & 12s Aura!'; }`,
+      `    else if (potionId === 'eclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Eclipse Elixir: Full Restore & 12s Aura!'; }\n    else if (potionId === 'tidalElixir') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4); this.player.mana = this.player.maxMana; msg = 'Tidal Elixir: +4 Hearts & Full Mana!'; }\n    else if (potionId === 'chronoTonic') { if (this.ch3) this.ch3.timeDilation = 12; msg = 'Chrono Tonic: Time Slowed (12s)!'; }\n    else if (potionId === 'mirageDraught') { this.player.invuln = 8; this.player.buffs.speed = 25; msg = 'Mirage Draught: Phase Cloak & Speed!'; }\n    else if (potionId === 'primordialNectar') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 15; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Primordial Nectar: Full Restore & Strike Ready!'; }`
+    );
+  }
+
+  // Safe awakened description fallback for Chapter 2 & Chapter 3 dragons
   out = out.replace(
-    'Dragon Collection (${count}/6 Discovered)',
-    'Dragon Collection (${count}/${Object.keys(DRAGON_TYPES).length} Discovered)'
-  );
-  out = out.replace(
-    'Realms Unlocked: ${this.unlockedLevels.length}/5 • Cleared: ${this.clearedLevels.length}/5',
-    'Realms Unlocked: ${this.unlockedLevels.length}/${LEVEL_ORDER.length} • Cleared: ${this.clearedLevels.length}/${LEVEL_ORDER.length}'
+    '${d.awakened ? awakenedDescs[d.type] : dt.abilityDesc}',
+    '${d.awakened ? (awakenedDescs[d.type] || (dt.abilityDesc + " (Awakened!)")) : dt.abilityDesc}'
   );
 
-  // Victory overlay dynamic stats + Chapter 2 launch button
-  out = out.replace(
-    `Realms Cleared<strong>\${this.clearedLevels.length} / 5</strong>`,
-    `Realms Cleared<strong>\${this.clearedLevels.length} / \${LEVEL_ORDER.length}</strong>`
-  );
-  out = out.replace(
-    `(\${Object.keys(this.discoveredDragons).length}/6 Species)`,
-    `(\${Object.keys(this.discoveredDragons).length}/\${Object.keys(DRAGON_TYPES).length} Species)`
-  );
-  if (!out.includes("getElementById('btn-victory-ch2')")) {
+  // Victory overlay Chapter 3 button
+  if (!out.includes("getElementById('btn-victory-ch3')")) {
     out = out.replace(
-      `    document.getElementById('victory-overlay').classList.add('active');`,
-      `    const ch2Btn = document.getElementById('btn-victory-ch2');\n    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter === 2;\n    document.getElementById('victory-overlay').classList.add('active');`
+      `    const ch2Btn = document.getElementById('btn-victory-ch2');\n    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter === 2;`,
+      `    const ch2Btn = document.getElementById('btn-victory-ch2');\n    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter >= 2;\n    const ch3Btn = document.getElementById('btn-victory-ch3');\n    if (ch3Btn) ch3Btn.hidden = !this.unlockedLevels.includes('level9') || this.level.chapter === 3;`
     );
     out = out.replace(
-      `    document.getElementById('btn-victory-continue').addEventListener('click', () => {`,
-      `    const ch2BtnEv = document.getElementById('btn-victory-ch2');\n    if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));\n    document.getElementById('btn-victory-continue').addEventListener('click', () => {`
+      `    const ch2BtnEv = document.getElementById('btn-victory-ch2');\n    if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));`,
+      `    const ch2BtnEv = document.getElementById('btn-victory-ch2');\n    if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));\n    const ch3BtnEv = document.getElementById('btn-victory-ch3');\n    if (ch3BtnEv) ch3BtnEv.addEventListener('click', () => this.travelToLevel('level9'));`
+    );
+  }
+
+  // Handle Warp Pads on [E] Interact & highlight mobile E button when near a Warp Pad
+  if (!out.includes('this.ch3.tryWarpInteract()')) {
+    out = out.replace(
+      `    if (this.mode !== 'playing') return;\n    if (this.level.id === 'level1') {`,
+      `    if (this.mode !== 'playing') return;\n    if (this.ch3 && this.ch3.tryWarpInteract()) return;\n    if (this.level.id === 'level1') {`
+    );
+    out = out.replace(
+      `    const pt = this.level.portal;\n    return !!(pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88);`,
+      `    if (this.level.warpPads && this.level.warpPads.some(wp => Math.hypot(this.player.x - wp.x, this.player.y - wp.y) < 58)) return true;\n    const pt = this.level.portal;\n    return !!(pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88);`
     );
   }
 
   // Update loop hook
-  if (!out.includes('if (this.ch2) this.ch2.update(dtBase);')) {
+  if (!out.includes('if (this.ch3) this.ch3.update(dtBase);')) {
     out = out.replace(
-      `    if (this.tutorial) this.tutorial.update(dtBase);`,
-      `    if (this.tutorial) this.tutorial.update(dtBase);\n    if (this.ch2) this.ch2.update(dtBase);`
+      `    if (this.ch2) this.ch2.update(dtBase);`,
+      `    if (this.ch2) this.ch2.update(dtBase);\n    if (this.ch3) this.ch3.update(dtBase);`
     );
   }
 
-  // Chapter 2 Sky Gradients
-  if (!out.includes("zone === 'caldera'")) {
+  // Chapter 3 Sky Gradients
+  if (!out.includes("zone === 'abyss'")) {
     out = out.replace(
-      `    } else if (zone === 'spire') {`,
-      `    } else if (zone === 'caldera') {\n      sky.addColorStop(0, '#12060c');\n      sky.addColorStop(0.55, '#2e1018');\n      sky.addColorStop(1, '#1a0c24');\n    } else if (zone === 'astral') {\n      sky.addColorStop(0, '#07051c');\n      sky.addColorStop(0.5, '#1d124a');\n      sky.addColorStop(1, '#0c233d');\n    } else if (zone === 'obsidian') {\n      sky.addColorStop(0, '#09040e');\n      sky.addColorStop(0.5, '#260c26');\n      sky.addColorStop(1, '#171029');\n    } else if (zone === 'spire') {`
+      `    } else if (zone === 'obsidian') {`,
+      `    } else if (zone === 'abyss') {\n      sky.addColorStop(0, '#030817');\n      sky.addColorStop(0.55, '#08223d');\n      sky.addColorStop(1, '#09384a');\n    } else if (zone === 'chrono') {\n      sky.addColorStop(0, '#120d26');\n      sky.addColorStop(0.55, '#2b204d');\n      sky.addColorStop(1, '#3d2c3b');\n    } else if (zone === 'primordial') {\n      sky.addColorStop(0, '#06051c');\n      sky.addColorStop(0.5, '#19144f');\n      sky.addColorStop(1, '#0d364d');\n    } else if (zone === 'obsidian') {`
     );
   }
 
-  // Phase Platform rendering (translucent dashed when phased out, flickering when warning)
-  if (!out.includes('p.phasedOut')) {
+  // Render Chapter 3 World Objects & Tutorial Beacons
+  if (!out.includes('this.ch3.drawWorldObjects')) {
     out = out.replace(
-      `    for (const p of this.level.platforms) {\n      const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);`,
-      `    for (const p of this.level.platforms) {\n      ctx.save();\n      if (p.phasedOut) ctx.globalAlpha = 0.22;\n      else if (p.phaseWarn && Math.floor(t * 18) % 2 === 0) ctx.globalAlpha = 0.55;\n      const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);`
+      `    if (this.ch2) this.ch2.drawWorldObjects(ctx, t);`,
+      `    if (this.ch2) this.ch2.drawWorldObjects(ctx, t);\n    if (this.ch3) this.ch3.drawWorldObjects(ctx, t);`
     );
     out = out.replace(
-      `          ctx.quadraticCurveTo(vx + sw, p.y + p.h + 16, vx + sw * 0.5, p.y + p.h + 30); ctx.stroke();\n        }\n      }\n    }`,
-      `          ctx.quadraticCurveTo(vx + sw, p.y + p.h + 16, vx + sw * 0.5, p.y + p.h + 30); ctx.stroke();\n        }\n      }\n      ctx.restore();\n    }`
-    );
-  }
-
-  // Render Chapter 2 Geysers, Offensive Dragon Projectiles & Ch.2 Tutorial Beacons
-  if (!out.includes('this.ch2.drawWorldObjects')) {
-    out = out.replace(
-      `    this.enemies.forEach(e => e.draw(ctx, t));`,
-      `    if (this.ch2) this.ch2.drawWorldObjects(ctx, t);\n    this.enemies.forEach(e => e.draw(ctx, t));`
-    );
-    out = out.replace(
-      `    for (const sp of this.spells) drawSoftGlowOrb(ctx, sp.x, sp.y, sp.id === 'fireBurst' ? 9 : 7, sp.color, t, 0, true);`,
-      `    for (const sp of this.spells) drawSoftGlowOrb(ctx, sp.x, sp.y, sp.id === 'fireBurst' ? 9 : 7, sp.color, t, 0, true);\n    if (this.ch2) this.ch2.drawProjectiles(ctx, t);`
-    );
-    out = out.replace(
-      `    if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);`,
-      `    if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);\n    if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);`
+      `    if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);`,
+      `    if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);\n    if (this.ch3) this.ch3.drawTutorialWorld(ctx, camX, camY, w, h, t);`
     );
   }
 
-  // Wire onDragonStrike in input.bind() & Skip button for Ch.2 tutorial
-  if (!out.includes('onDragonStrike:')) {
-    out = out.replace(
-      `      onCast: () => this.castActiveSpell(),`,
-      `      onCast: () => this.castActiveSpell(),\n      onDragonStrike: () => { if (this.ch2) this.ch2.triggerDragonStrike(); },`
-    );
-  }
+  // Wire Skip button for Chapter 3 tutorial
   out = out.replace(
-    `if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); });`,
-    `if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); });`
+    `if (this.ch2) this.ch2.skipTutorial();`,
+    `if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial();`
   );
 
   return out;
 })) count++;
 
-// -------------------------------------------------------------------------
-// 5. css/styles.css: Style the Dragon Strike button
-// -------------------------------------------------------------------------
-if (patchFile('css/styles.css', (src) => {
-  const MARKER = '/* ===== Chapter 2: Dragon Strike Button ===== */';
-  if (src.includes(MARKER)) return src;
-  return src + `
-${MARKER}
-.dragon-strike-btn {
-  border-color: rgba(255, 107, 53, 0.85) !important;
-  background: linear-gradient(145deg, rgba(255, 107, 53, 0.28), rgba(184, 74, 155, 0.30)) !important;
-  box-shadow: 0 0 12px rgba(255, 107, 53, 0.45);
-}
-
-.dragon-strike-btn.on-cd {
-  opacity: 0.45;
-  filter: grayscale(0.5);
-}
-`;
-})) count++;
-
-console.log(`Chapter 2 wiring complete. ${count} file(s) ${DRY_RUN ? 'would be ' : ''}updated.`);
+console.log(`Chapter 3 wiring complete. ${count} file(s) ${DRY_RUN ? 'would be ' : ''}updated.`);

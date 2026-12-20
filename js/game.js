@@ -12,6 +12,7 @@ class Game {
     this.ui = new UIManager();
     this.tutorial = new InteractiveTutorial(this);
     this.ch2 = new Chapter2Manager(this);
+    this.ch3 = new Chapter3Manager(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -147,6 +148,8 @@ class Game {
         tutStep: this.tutorial ? this.tutorial.step : 12,
         ch2TutStep: this.ch2 ? this.ch2.tutStep : 0,
         ch2TutDone: this.ch2 ? this.ch2.tutDone : false,
+        ch3TutStep: this.ch3 ? this.ch3.tutStep : 0,
+        ch3TutDone: this.ch3 ? this.ch3.tutDone : false,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -208,6 +211,11 @@ class Game {
       if (Array.isArray(data.unlockedLevels)) this.unlockedLevels = Array.from(new Set(['level1', ...data.unlockedLevels]));
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
       if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');
+      if (this.clearedLevels.includes('level8') && !this.unlockedLevels.includes('level9')) this.unlockedLevels.push('level9');
+      if (this.ch3 && typeof data.ch3TutStep === 'number') {
+        this.ch3.tutStep = data.ch3TutStep;
+        this.ch3.tutDone = !!data.ch3TutDone;
+      }
       if (this.ch2 && typeof data.ch2TutStep === 'number') {
         this.ch2.tutStep = data.ch2TutStep;
         this.ch2.tutDone = !!data.ch2TutDone;
@@ -407,6 +415,10 @@ class Game {
     else if (potionId === 'astralDraught') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 25; msg = 'Astral Draught: Full Mana & Speed!'; }
     else if (potionId === 'venomVial') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3); this.player.shieldActive = true; msg = 'Venom Vial: +3 Hearts & Shield!'; }
     else if (potionId === 'eclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Eclipse Elixir: Full Restore & 12s Aura!'; }
+    else if (potionId === 'tidalElixir') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4); this.player.mana = this.player.maxMana; msg = 'Tidal Elixir: +4 Hearts & Full Mana!'; }
+    else if (potionId === 'chronoTonic') { if (this.ch3) this.ch3.timeDilation = 12; msg = 'Chrono Tonic: Time Slowed (12s)!'; }
+    else if (potionId === 'mirageDraught') { this.player.invuln = 8; this.player.buffs.speed = 25; msg = 'Mirage Draught: Phase Cloak & Speed!'; }
+    else if (potionId === 'primordialNectar') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 15; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Primordial Nectar: Full Restore & Strike Ready!'; }
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -963,7 +975,7 @@ class Game {
               <span><span class="dot-swatch" style="background:${dt.color};"></span>${dt.name}${d.awakened ? ` <span style="color:${PALETTE.gold};font-size:10px;">✦ Awakened</span>` : ''}</span>
               <span style="font-size:10.5px;color:${PALETTE.lime};">${st.name}</span>
             </div>
-            <div class="item-desc" style="margin-top:3px;"><strong>${dt.abilityName}:</strong> ${d.awakened ? awakenedDescs[d.type] : dt.abilityDesc}</div>
+            <div class="item-desc" style="margin-top:3px;"><strong>${dt.abilityName}:</strong> ${d.awakened ? (awakenedDescs[d.type] || (dt.abilityDesc + " (Awakened!)")) : dt.abilityDesc}</div>
             <div style="font-size:10.5px;margin-top:5px;color:rgba(210,228,244,0.72);">${d.stage >= 3 ? 'Max Stage (Elder)' : `Growth XP: ${d.xp}/${st.xpNeed}`}</div>
             <div class="xp-track"><div class="xp-fill" style="width:${xpPct}%;"></div></div>
           </div>
@@ -1526,7 +1538,9 @@ class Game {
         <div class="vstat">Treasure &amp; Trees<strong>${this.gold}G • ${this.diamonds}D • ${grownTrees} Trees</strong></div>`;
     }
     const ch2Btn = document.getElementById('btn-victory-ch2');
-    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter === 2;
+    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter >= 2;
+    const ch3Btn = document.getElementById('btn-victory-ch3');
+    if (ch3Btn) ch3Btn.hidden = !this.unlockedLevels.includes('level9') || this.level.chapter === 3;
     document.getElementById('victory-overlay').classList.add('active');
     this.saveProgress();
   }
@@ -1580,6 +1594,7 @@ class Game {
   handleInteract() {
     if (this.mode === 'dialogue') { this.advanceDialogue(); return; }
     if (this.mode !== 'playing') return;
+    if (this.ch3 && this.ch3.tryWarpInteract()) return;
     if (this.level.id === 'level1') {
       // 1. Nearby Village NPCs
       for (const npc of Object.values(NPC_DEFS)) {
@@ -1661,6 +1676,7 @@ class Game {
     this.ui.update(dtBase);
     if (this.tutorial) this.tutorial.update(dtBase);
     if (this.ch2) this.ch2.update(dtBase);
+    if (this.ch3) this.ch3.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2195,6 +2211,7 @@ class Game {
     for (const pr of this.level.props) {
       if ((pr.hint || pr.secret) && Math.hypot(this.player.x - pr.x, this.player.y - pr.y) < 78) return true;
     }
+    if (this.level.warpPads && this.level.warpPads.some(wp => Math.hypot(this.player.x - wp.x, this.player.y - wp.y) < 58)) return true;
     const pt = this.level.portal;
     return !!(pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88);
   }
@@ -2253,6 +2270,18 @@ class Game {
       sky.addColorStop(0, '#07051c');
       sky.addColorStop(0.5, '#1d124a');
       sky.addColorStop(1, '#0c233d');
+    } else if (zone === 'abyss') {
+      sky.addColorStop(0, '#030817');
+      sky.addColorStop(0.55, '#08223d');
+      sky.addColorStop(1, '#09384a');
+    } else if (zone === 'chrono') {
+      sky.addColorStop(0, '#120d26');
+      sky.addColorStop(0.55, '#2b204d');
+      sky.addColorStop(1, '#3d2c3b');
+    } else if (zone === 'primordial') {
+      sky.addColorStop(0, '#06051c');
+      sky.addColorStop(0.5, '#19144f');
+      sky.addColorStop(1, '#0d364d');
     } else if (zone === 'obsidian') {
       sky.addColorStop(0, '#09040e');
       sky.addColorStop(0.5, '#260c26');
@@ -2566,6 +2595,7 @@ class Game {
     }
 
     if (this.ch2) this.ch2.drawWorldObjects(ctx, t);
+    if (this.ch3) this.ch3.drawWorldObjects(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
 
@@ -2734,6 +2764,7 @@ class Game {
 
     if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);
     if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch3) this.ch3.drawTutorialWorld(ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
@@ -2855,13 +2886,15 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
 
 
     const ch2BtnEv = document.getElementById('btn-victory-ch2');
     if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));
+    const ch3BtnEv = document.getElementById('btn-victory-ch3');
+    if (ch3BtnEv) ch3BtnEv.addEventListener('click', () => this.travelToLevel('level9'));
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
       this.mode = 'playing';
