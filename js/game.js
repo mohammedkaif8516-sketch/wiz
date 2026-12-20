@@ -21,6 +21,9 @@ class Game {
     this.ch8 = new Chapter8Manager(this);
     this.ch9 = new Chapter9Manager(this);
     this.ch10 = new Chapter10Manager(this);
+    this.ch11 = new Chapter11Manager(this);
+    this.ch12 = new Chapter12Manager(this);
+    this.ch13 = new Chapter13Manager(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -172,6 +175,12 @@ class Game {
         ch9TutDone: this.ch9 ? this.ch9.tutDone : false,
         ch10TutStep: this.ch10 ? this.ch10.tutStep : 0,
         ch10TutDone: this.ch10 ? this.ch10.tutDone : false,
+        ch11TutStep: this.ch11 ? this.ch11.tutStep : 0,
+        ch11TutDone: this.ch11 ? this.ch11.tutDone : false,
+        ch12TutStep: this.ch12 ? this.ch12.tutStep : 0,
+        ch12TutDone: this.ch12 ? this.ch12.tutDone : false,
+        ch13TutStep: this.ch13 ? this.ch13.tutStep : 0,
+        ch13TutDone: this.ch13 ? this.ch13.tutDone : false,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -241,6 +250,21 @@ class Game {
       if (this.clearedLevels.includes('level23') && !this.unlockedLevels.includes('level24')) this.unlockedLevels.push('level24');
       if (this.clearedLevels.includes('level26') && !this.unlockedLevels.includes('level27')) this.unlockedLevels.push('level27');
       if (this.clearedLevels.includes('level29') && !this.unlockedLevels.includes('level30')) this.unlockedLevels.push('level30');
+      if (this.clearedLevels.includes('level32') && !this.unlockedLevels.includes('level33')) this.unlockedLevels.push('level33');
+      if (this.clearedLevels.includes('level37') && !this.unlockedLevels.includes('level38')) this.unlockedLevels.push('level38');
+      if (this.clearedLevels.includes('level42') && !this.unlockedLevels.includes('level43')) this.unlockedLevels.push('level43');
+      if (this.ch13 && typeof data.ch13TutStep === 'number') {
+        this.ch13.tutStep = data.ch13TutStep;
+        this.ch13.tutDone = !!data.ch13TutDone;
+      }
+      if (this.ch12 && typeof data.ch12TutStep === 'number') {
+        this.ch12.tutStep = data.ch12TutStep;
+        this.ch12.tutDone = !!data.ch12TutDone;
+      }
+      if (this.ch11 && typeof data.ch11TutStep === 'number') {
+        this.ch11.tutStep = data.ch11TutStep;
+        this.ch11.tutDone = !!data.ch11TutDone;
+      }
       if (this.ch10 && typeof data.ch10TutStep === 'number') {
         this.ch10.tutStep = data.ch10TutStep;
         this.ch10.tutDone = !!data.ch10TutDone;
@@ -505,6 +529,18 @@ class Game {
     else if (potionId === 'tapestryTonic') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 50; this.player.buffs.featherfall = 50; msg = 'Tapestry Tonic: Full Mana, Speed & Glide!'; }
     else if (potionId === 'radianceDraft') { this.player.shieldActive = true; if (this.ch3) this.ch3.timeDilation = 15; msg = 'Radiance Draft: Frost Shield & 15s Time Slow!'; }
     else if (potionId === 'genesisElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 30; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Genesis Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'umbraBrew') { this.player.buffs.firePower = 60; this.player.invuln = 12; msg = 'Umbra Brew: +Spell Power (60s) & 12s Cloak!'; }
+    else if (potionId === 'penumbraTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.shieldActive = true; msg = 'Penumbra Tonic: Full Restore & Frost Shield!'; }
+    else if (potionId === 'coronaDraft') { this.player.buffs.speed = 50; this.player.buffs.featherfall = 50; if (this.ch3) this.ch3.timeDilation = 15; msg = 'Corona Draft: Speed, Glide & 15s Time Slow!'; }
+    else if (potionId === 'totalEclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 30; if (this.ch11) this.ch11.overdriveTimer = 45; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Total Eclipse Elixir: Full Restore & Overdrive!'; }
+    else if (potionId === 'brambleBrew') { this.player.buffs.firePower = 65; this.player.shieldActive = true; msg = 'Bramble Brew: +Spell Power (65s) & Shield!'; }
+    else if (potionId === 'sporeTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 15; msg = 'Spore Tonic: Full Restore & 15s Cloak!'; }
+    else if (potionId === 'canopyDraft') { this.player.buffs.speed = 55; this.player.buffs.featherfall = 55; if (this.ch3) this.ch3.timeDilation = 15; msg = 'Canopy Draft: Speed, Glide & 15s Time Slow!'; }
+    else if (potionId === 'worldrootElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 35; if (this.ch11) this.ch11.overdriveTimer = 45; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'World-Root Elixir: Full Restore & Overdrive!'; }
+    else if (potionId === 'cogworkBrew') { this.player.buffs.firePower = 70; this.player.shieldActive = true; msg = 'Cogwork Brew: +Spell Power (70s) & Shield!'; }
+    else if (potionId === 'pendulumTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; if (this.ch3) this.ch3.timeDilation = 18; msg = 'Pendulum Tonic: Full Restore & 18s Time Slow!'; }
+    else if (potionId === 'mainspringDraft') { this.player.buffs.speed = 60; this.player.buffs.featherfall = 60; this.player.invuln = 15; msg = 'Mainspring Draft: Speed, Glide & 15s Cloak!'; }
+    else if (potionId === 'horologiumElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 40; if (this.ch11) this.ch11.overdriveTimer = 60; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Horologium Elixir: Full Restore & Overdrive!'; }
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -1640,7 +1676,13 @@ class Game {
     const ch9Btn = document.getElementById('btn-victory-ch9');
     if (ch9Btn) ch9Btn.hidden = !this.unlockedLevels.includes('level27') || this.level.chapter >= 9;
     const ch10Btn = document.getElementById('btn-victory-ch10');
-    if (ch10Btn) ch10Btn.hidden = !this.unlockedLevels.includes('level30') || this.level.chapter === 10;
+    if (ch10Btn) ch10Btn.hidden = !this.unlockedLevels.includes('level30') || this.level.chapter >= 10;
+    const ch11Btn = document.getElementById('btn-victory-ch11');
+    if (ch11Btn) ch11Btn.hidden = !this.unlockedLevels.includes('level33') || this.level.chapter >= 11;
+    const ch12Btn = document.getElementById('btn-victory-ch12');
+    if (ch12Btn) ch12Btn.hidden = !this.unlockedLevels.includes('level38') || this.level.chapter >= 12;
+    const ch13Btn = document.getElementById('btn-victory-ch13');
+    if (ch13Btn) ch13Btn.hidden = !this.unlockedLevels.includes('level43') || this.level.chapter === 13;
     document.getElementById('victory-overlay').classList.add('active');
     this.saveProgress();
   }
@@ -1695,6 +1737,7 @@ class Game {
     if (this.mode === 'dialogue') { this.advanceDialogue(); return; }
     if (this.mode !== 'playing') return;
     if (this.ch3 && this.ch3.tryWarpInteract()) return;
+    if (this.ch11 && this.ch11.tryPedestalInteract()) return;
     if (this.level.id === 'level1') {
       // 1. Nearby Village NPCs
       for (const npc of Object.values(NPC_DEFS)) {
@@ -1726,6 +1769,7 @@ class Game {
       }
     }
     if (this.recipeSage && this.recipeSage.isPlayerNear()) return true;
+    if (this.ch11 && this.ch11.isNearPedestal()) return true;
     const pt = this.level.portal;
     if (pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88) {
       if (this.miniBoss && !this.miniBoss.defeated) {
@@ -1786,6 +1830,9 @@ class Game {
     if (this.ch8) this.ch8.update(dtBase);
     if (this.ch9) this.ch9.update(dtBase);
     if (this.ch10) this.ch10.update(dtBase);
+    if (this.ch11) this.ch11.update(dtBase);
+    if (this.ch12) this.ch12.update(dtBase);
+    if (this.ch13) this.ch13.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2400,6 +2447,42 @@ class Game {
       sky.addColorStop(0, '#0a051f');
       sky.addColorStop(0.5, '#2b124c');
       sky.addColorStop(1, '#102b47');
+    } else if (zone === 'clockwork') {
+      sky.addColorStop(0, '#0a0814');
+      sky.addColorStop(0.55, '#261b17');
+      sky.addColorStop(1, '#122933');
+    } else if (zone === 'pendulum') {
+      sky.addColorStop(0, '#070b1a');
+      sky.addColorStop(0.5, '#17243d');
+      sky.addColorStop(1, '#2b1e16');
+    } else if (zone === 'horologium') {
+      sky.addColorStop(0, '#060814');
+      sky.addColorStop(0.5, '#122d30');
+      sky.addColorStop(1, '#302212');
+    } else if (zone === 'verdant') {
+      sky.addColorStop(0, '#04120c');
+      sky.addColorStop(0.55, '#0e3322');
+      sky.addColorStop(1, '#1d2b1a');
+    } else if (zone === 'canopy') {
+      sky.addColorStop(0, '#061412');
+      sky.addColorStop(0.5, '#133b2d');
+      sky.addColorStop(1, '#2b1630');
+    } else if (zone === 'worldroot') {
+      sky.addColorStop(0, '#040d0a');
+      sky.addColorStop(0.5, '#0f3829');
+      sky.addColorStop(1, '#2e2414');
+    } else if (zone === 'eclipse') {
+      sky.addColorStop(0, '#070414');
+      sky.addColorStop(0.55, '#210f3b');
+      sky.addColorStop(1, '#361630');
+    } else if (zone === 'moonbridge') {
+      sky.addColorStop(0, '#090517');
+      sky.addColorStop(0.5, '#261442');
+      sky.addColorStop(1, '#182442');
+    } else if (zone === 'totaleclipse') {
+      sky.addColorStop(0, '#04020a');
+      sky.addColorStop(0.5, '#1a0a2e');
+      sky.addColorStop(1, '#331d14');
     } else if (zone === 'cradle') {
       sky.addColorStop(0, '#12081c');
       sky.addColorStop(0.55, '#3b1936');
@@ -2801,6 +2884,9 @@ class Game {
     if (this.ch8) this.ch8.drawWorldObjects(ctx, t);
     if (this.ch9) this.ch9.drawWorldObjects(ctx, t);
     if (this.ch10) this.ch10.drawWorldObjects(ctx, t);
+    if (this.ch11) this.ch11.drawWorldObjects(ctx, t);
+    if (this.ch12) this.ch12.drawWorldObjects(ctx, t);
+    if (this.ch13) this.ch13.drawWorldObjects(ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
@@ -2978,6 +3064,9 @@ class Game {
     if (this.ch8) this.ch8.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch9) this.ch9.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch10) this.ch10.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch11) this.ch11.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch12) this.ch12.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch13) this.ch13.drawTutorialWorld(ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
@@ -3099,7 +3188,7 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); if (this.ch4) this.ch4.skipTutorial(); if (this.ch5) this.ch5.skipTutorial(); if (this.ch6) this.ch6.skipTutorial(); if (this.ch7) this.ch7.skipTutorial(); if (this.ch8) this.ch8.skipTutorial(); if (this.ch9) this.ch9.skipTutorial(); if (this.ch10) this.ch10.skipTutorial(); });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); if (this.ch4) this.ch4.skipTutorial(); if (this.ch5) this.ch5.skipTutorial(); if (this.ch6) this.ch6.skipTutorial(); if (this.ch7) this.ch7.skipTutorial(); if (this.ch8) this.ch8.skipTutorial(); if (this.ch9) this.ch9.skipTutorial(); if (this.ch10) this.ch10.skipTutorial(); if (this.ch11) this.ch11.skipTutorial(); if (this.ch12) this.ch12.skipTutorial(); if (this.ch13) this.ch13.skipTutorial(); });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
 
@@ -3122,6 +3211,12 @@ class Game {
     if (ch9BtnEv) ch9BtnEv.addEventListener('click', () => this.travelToLevel('level27'));
     const ch10BtnEv = document.getElementById('btn-victory-ch10');
     if (ch10BtnEv) ch10BtnEv.addEventListener('click', () => this.travelToLevel('level30'));
+    const ch11BtnEv = document.getElementById('btn-victory-ch11');
+    if (ch11BtnEv) ch11BtnEv.addEventListener('click', () => this.travelToLevel('level33'));
+    const ch12BtnEv = document.getElementById('btn-victory-ch12');
+    if (ch12BtnEv) ch12BtnEv.addEventListener('click', () => this.travelToLevel('level38'));
+    const ch13BtnEv = document.getElementById('btn-victory-ch13');
+    if (ch13BtnEv) ch13BtnEv.addEventListener('click', () => this.travelToLevel('level43'));
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
       this.mode = 'playing';

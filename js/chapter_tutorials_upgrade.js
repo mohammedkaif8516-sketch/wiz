@@ -138,7 +138,7 @@
           if (actEl) {
             actEl.innerHTML = actEl.innerHTML
               .replace(/Open Hatchery.*?[H]/i, 'Tap <span class="tut-kbd">HATCHERY</span>')
-              .replace(/Press <span class="tut-kbd">X</span>/i, 'Tap <span class="tut-kbd">🐉</span>');
+              .replace(new RegExp('Press <span class="tut-kbd">X</span>', 'i'), 'Tap <span class="tut-kbd">🐉</span>');
           }
         }
         // Step 4: if already inside My Dragons tab, spotlight the "Fly With Me" button directly

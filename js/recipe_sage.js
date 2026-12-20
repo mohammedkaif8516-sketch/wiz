@@ -13,7 +13,10 @@ const CHAPTER_SAGES = {
   level21: { name: 'Boreal Mystic',     x: 255, y: 610, color: '#64ffda', chapter: 7 },
   level24: { name: 'Dune Oracle',       x: 255, y: 610, color: '#ffca28', chapter: 8 },
   level27: { name: 'Storm Seer',        x: 255, y: 610, color: '#40c4ff', chapter: 9 },
-  level30: { name: 'Dawn Keeper',       x: 255, y: 610, color: '#ff9eb5', chapter: 10 }
+  level30: { name: 'Dawn Keeper',       x: 255, y: 610, color: '#ff9eb5', chapter: 10 },
+  level33: { name: 'Eclipse Scribe',    x: 255, y: 610, color: '#b388ff', chapter: 11 },
+  level38: { name: 'Verdant Herbalist', x: 255, y: 610, color: '#4dff88', chapter: 12 },
+  level43: { name: 'Clockwork Savant',  x: 255, y: 610, color: '#f5b041', chapter: 13 }
 };
 
 class RecipeSageManager {
@@ -21,6 +24,24 @@ class RecipeSageManager {
     this.game = game;
     this.cooldown = 0;
     this.cooldownMax = 50;
+    /* direct-sage-input */
+    window.addEventListener('keydown', (e) => {
+      if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E') && this.isPlayerNear()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.tryInteract();
+      }
+    }, true);
+    const touchE = document.getElementById('touch-interact');
+    if (touchE) {
+      touchE.addEventListener('pointerdown', (e) => {
+        if (this.isPlayerNear()) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          this.tryInteract();
+        }
+      }, true);
+    }
   }
 
   getCurrentSage() {
