@@ -1911,7 +1911,12 @@ class Game {
           document.getElementById('boss-fill').style.width = `${Math.max(0, (b.hp / b.maxHp) * 100)}%`;
 
           if (b.hp <= 0) {
-            b.defeated = true; this.slowMo = 1.5; this.camera.shake = 14;
+            b.defeated = true;
+            /* boss-gold-reward */
+            const _lvlNum = parseInt(String(this.level.id).replace(/\D/g, ''), 10) || 1;
+            const _bossGold = 25 + _lvlNum * 5 + (b.isFinalBoss ? 40 : 0);
+            this.gold += _bossGold;
+            this.addFloatingText(b.x, b.y - 72, `+${_bossGold} Gold!`, PALETTE.gold); this.slowMo = 1.5; this.camera.shake = 14;
             this.getLevelState(this.level.id).bossDefeated = true;
             document.getElementById('boss-bar').classList.remove('visible');
             this.audio.playQuestComplete();

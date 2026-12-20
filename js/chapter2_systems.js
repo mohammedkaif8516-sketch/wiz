@@ -441,7 +441,12 @@ class Chapter2Manager {
               if (!g.clearedLevels.includes(g.level.id)) g.clearedLevels.push(g.level.id);
               const nextLvl = g.level.portal && g.level.portal.nextLevel;
               if (nextLvl && LEVELS[nextLvl] && !g.unlockedLevels.includes(nextLvl)) g.unlockedLevels.push(nextLvl);
+              /* boss-gold-reward */
+              const _lvlNum = parseInt(String(g.level.id).replace(/\D/g, ''), 10) || 1;
+              const _bossGold = 25 + _lvlNum * 5 + (b.isFinalBoss ? 40 : 0);
+              g.gold += _bossGold;
               g.diamonds += 3;
+              g.addFloatingText(b.x, b.y - 72, `+${_bossGold} Gold!`, PALETTE.gold);
               g.ingredients.dragonScale = (g.ingredients.dragonScale || 0) + 1;
               g.addFloatingText(b.x, b.y - 46, `${b.name} Defeated! +3D & Scale`, PALETTE.gold);
               g.ui.syncHUD(g.player, g.gold, g.diamonds, g.level.name, g.getActiveDragon());
