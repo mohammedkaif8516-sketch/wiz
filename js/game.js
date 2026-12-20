@@ -10,6 +10,7 @@ class Game {
     this.audio = new AudioEngine();
     this.input = new InputManager();
     this.ui = new UIManager();
+    this.tutorial = new InteractiveTutorial(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -133,6 +134,7 @@ class Game {
         maxHp: this.player.maxHp,
         unlockedLevels: this.unlockedLevels,
         clearedLevels: this.clearedLevels,
+        tutStep: this.tutorial ? this.tutorial.step : 12,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -185,6 +187,15 @@ class Game {
       }
       if (Array.isArray(data.unlockedLevels)) this.unlockedLevels = Array.from(new Set(['level1', ...data.unlockedLevels]));
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
+      if (this.tutorial) {
+        if (typeof data.tutStep === 'number') {
+          this.tutorial.step = data.tutStep;
+          this.tutorial.done = data.tutStep >= this.tutorial.totalSteps;
+        } else if (this.dragons.length > 0 || this.quests.completed.length > 0) {
+          this.tutorial.step = this.tutorial.totalSteps;
+          this.tutorial.done = true;
+        }
+      }
       if (typeof data.visualTutStep === 'number') this.visualTutStep = data.visualTutStep;
       else if (this.dragons.length > 0 || this.quests.completed.length > 0) this.visualTutStep = 7;
       if (typeof data.tutorialSeen === 'boolean') this.tutorialSeen = data.tutorialSeen;
@@ -193,7 +204,7 @@ class Game {
       this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
       this.updateQuestTracker();
       this.syncUxBadges();
-    this.updateVisualTutorial();
+    if (this.tutorial) this.tutorial.update(dtBase);
     } catch (_) {}
   }
 
@@ -246,6 +257,7 @@ class Game {
     this.enemyProjectiles = [];
     this.mode = 'playing';
     document.getElementById('gameover-overlay').classList.remove('active');
+    document.getElementById('boss-bar').classList.remove('visible');
     this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
     this.showLumiHint('Restored at your Starlight Checkpoint!');
   }
@@ -419,6 +431,7 @@ class Game {
     if (rec) {
       const qty = isMasterwork ? 2 : 1;
       this.potions[rec.id] = (this.potions[rec.id] || 0) + qty;
+      if (this.tutorial) this.tutorial.onPotionBrewed();
       this._tutBrewed = true;
       const isNew = !this.discoveredRecipes.includes(rec.id);
       if (isNew) this.discoveredRecipes.push(rec.id);
@@ -2605,6 +2618,8 @@ class Game {
       }
     }
 
+    if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);
+
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
       vg.addColorStop(0, 'rgba(220, 45, 95, 0)');
@@ -2726,7 +2741,7 @@ class Game {
     const skipTut = document.getElementById('btn-skip-tut');
     if (skipTut) skipTut.addEventListener('click', () => {
       this.visualTutStep = 7;
-      this.updateVisualTutorial();
+      if (this.tutorial) this.tutorial.update(dtBase);
       this.saveProgress();
     });
     const replayTut = document.getElementById('btn-replay-tut');
@@ -2734,7 +2749,7 @@ class Game {
       this.visualTutStep = 0;
       this._tutBrewed = false;
       this.togglePause();
-      this.updateVisualTutorial();
+      if (this.tutorial) this.tutorial.update(dtBase);
     });
 
     document.getElementById('btn-victory-continue').addEventListener('click', () => {

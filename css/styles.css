@@ -1221,3 +1221,343 @@ body.is-touch .touch-btn.jump-lg {
   min-height: 84px;
   font-size: 28px;
 }
+
+
+/* ===== Mobile Viewport Clearance Overrides ===== */
+/* Move spell bar into the empty bottom-center gap between thumb clusters */
+body.is-touch #spell-bar {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  max-width: min(46vw, 310px);
+  padding: 3px 5px;
+  gap: 4px;
+}
+
+body.is-touch .spell-slot {
+  padding: 4px 6px;
+  min-height: 26px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* Slim top-center boss bar so it never blocks the middle of the screen */
+body.is-touch #boss-bar {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  width: min(50vw, 240px);
+  padding: 4px 9px;
+  border-radius: 10px;
+}
+
+body.is-touch .boss-title {
+  font-size: 9px;
+  margin-bottom: 3px;
+}
+
+body.is-touch .boss-track {
+  height: 6px;
+}
+
+/* Compact 1-line quest tracker on mobile */
+body.is-touch #quest-tracker {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  max-width: min(38vw, 185px);
+  padding: 4px 8px;
+  border-radius: 10px;
+}
+
+body.is-touch .qt-label {
+  font-size: 8px;
+  margin-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.is-touch .qt-body {
+  font-size: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Push buffs below the 1-line quest tracker */
+body.is-touch #buffs-bar {
+  top: calc(78px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  max-width: 42vw;
+  gap: 4px;
+}
+
+body.is-touch .buff-pill {
+  padding: 2px 7px;
+  font-size: 9px;
+}
+
+/* Slimmer Lumi toast & interactive tutorial banner on mobile */
+body.is-touch #lumi-toast,
+body.is-touch #interactive-tut {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  padding: 4px 10px;
+  font-size: 10px;
+  max-width: min(54vw, 300px);
+}
+
+body.is-touch .itut-text {
+  font-size: 10px;
+}
+
+/* Compact dialogue box so it doesn't swallow short mobile screens */
+body.is-touch #dialogue-box {
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  width: min(86vw, 520px);
+  padding: 8px 11px;
+  gap: 10px;
+}
+
+body.is-touch #dialogue-portrait {
+  width: 48px;
+  height: 48px;
+}
+
+body.is-touch .dialogue-text {
+  font-size: 11.5px;
+  line-height: 1.35;
+  min-height: 28px;
+}
+
+body.is-touch .dialogue-footer {
+  margin-top: 5px;
+}
+
+
+/* ===== Interactive Animated Tutorial v2 ===== */
+#tut-hud {
+  position: absolute;
+  top: calc(54px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  width: min(90vw, 400px);
+  padding: 7px 11px;
+  z-index: 40;
+  border-color: rgba(255, 213, 74, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+#tut-hud.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.tut-hud-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tut-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 213, 74, 0.22);
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.tut-action {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f4f9ff;
+}
+
+.tut-goal {
+  font-size: 10.5px;
+  color: var(--cyan);
+  margin-top: 3px;
+}
+
+.tut-prog-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(7, 5, 22, 0.85);
+  margin-top: 5px;
+  overflow: hidden;
+}
+
+.tut-prog-fill {
+  height: 100%;
+  width: 8%;
+  background: linear-gradient(90deg, var(--gold), var(--lime));
+  transition: width 0.25s ease;
+}
+
+/* Mobile-safe compact Tutorial HUD */
+body.is-touch #tut-hud {
+  top: calc(42px + env(safe-area-inset-top, 0px));
+  width: min(56vw, 310px);
+  padding: 5px 8px;
+}
+
+body.is-touch .tut-action { font-size: 10.5px; }
+body.is-touch .tut-goal { font-size: 9px; }
+
+/* Animated Floating Pointer */
+#tut-pointer {
+  position: fixed;
+  z-index: 45;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow: 0 0 10px rgba(255, 213, 74, 0.9), 0 2px 4px #070516;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+  animation: ptrBobDown 0.85s ease-in-out infinite;
+}
+
+#tut-pointer.visible {
+  opacity: 1;
+}
+
+#tut-pointer.point-up {
+  transform: translate(-50%, 0) rotate(180deg);
+  animation: ptrBobUp 0.85s ease-in-out infinite;
+}
+
+@keyframes ptrBobDown {
+  0%, 100% { margin-top: 0px; }
+  50% { margin-top: -7px; }
+}
+
+@keyframes ptrBobUp {
+  0%, 100% { margin-top: 0px; }
+  50% { margin-top: 7px; }
+}
+
+
+/* ===== Interactive Tutorial Visual Polish v3 ===== */
+#tut-hud {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+#tut-hud.step-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 213, 74, 0.32) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: tutShimmer 0.65s ease-out;
+  pointer-events: none;
+}
+
+@keyframes tutShimmer {
+  to { transform: translateX(120%); }
+}
+
+.tut-lumi-orb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 35%, #ffffff 10%, #7db556 52%, #4ab8c4 95%);
+  box-shadow: 0 0 10px rgba(125, 181, 86, 0.65), inset 0 0 4px #ffffff;
+  animation: lumiOrbFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes lumiOrbFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.06); }
+}
+
+.tut-hud-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tut-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  margin: 0 1px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff6cc;
+  background: rgba(255, 213, 74, 0.16);
+  border: 1px solid rgba(255, 213, 74, 0.55);
+  vertical-align: baseline;
+}
+
+.tut-pips {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.tut-pip {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(120, 84, 184, 0.30);
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tut-pip.done {
+  background: var(--lime);
+}
+
+.tut-pip.active {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(255, 213, 74, 0.8);
+}
+
+/* Custom SVG Pointer + Tip Ripple */
+#tut-pointer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 34px;
+  filter: drop-shadow(0 0 6px rgba(255, 213, 74, 0.65));
+}
+
+.tut-ptr-ripple {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  opacity: 0;
+  animation: ptrRipple 1.2s ease-out infinite;
+}
+
+@keyframes ptrRipple {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* Mobile Compact Overrides */
+body.is-touch .tut-lumi-orb {
+  width: 18px;
+  height: 18px;
+}
+
+body.is-touch .tut-kbd {
+  font-size: 9px;
+  padding: 0 4px;
+}
+
+body.is-touch #tut-pointer svg {
+  width: 22px;
+  height: 26px;
+}

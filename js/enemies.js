@@ -120,14 +120,17 @@ class MiniBoss {
 
   update(dt, player, game) {
     if (this.defeated) return;
+    const inArena = player.x > this.minX - 240 && player.x < this.maxX + 240;
+    const bossBar = document.getElementById('boss-bar');
     if (!this.active && player.x > this.minX - 180) {
       this.active = true;
-      document.getElementById('boss-bar').classList.add('visible');
       document.getElementById('boss-name').textContent = this.name;
-      document.getElementById('boss-fill').style.width = '100%';
-      game.showLumiHint('The Elder Bramble Guardian blocks the portal! Use Fire Burst or Light Bolt!');
+      document.getElementById('boss-fill').style.width = `${Math.max(0, (this.hp / this.maxHp) * 100)}%`;
+      game.showLumiHint(`${this.name} blocks the portal! Use Fire Burst or Light Bolt!`);
     }
     if (!this.active) return;
+    if (bossBar) bossBar.classList.toggle('visible', inArena);
+    if (!inArena) return;
 
     if (this.hitFlash > 0) this.hitFlash -= dt;
     this.x += this.dir * 66 * dt;

@@ -77,6 +77,35 @@
     <button class="neon-btn small" id="btn-skip-tut" style="min-height:26px;padding:3px 9px;font-size:10px;">Skip</button>
   </div>
 
+  <!-- Visual Interactive Tutorial HUD & Animated Pointer -->
+  <div class="glass-panel" id="tut-hud">
+    <div class="tut-lumi-orb" aria-hidden="true"></div>
+    <div class="tut-hud-body">
+      <div class="tut-hud-top">
+        <span class="tut-badge" id="tut-hud-step">1/12</span>
+        <span class="tut-action" id="tut-hud-action">Walk right</span>
+        <button class="neon-btn small" id="btn-skip-tut" style="min-height:22px;padding:2px 7px;font-size:9.5px;margin-left:auto;">Skip</button>
+      </div>
+      <div class="tut-goal" id="tut-hud-goal">Explore Rootbound Village</div>
+      <div class="tut-pips" id="tut-hud-pips"></div>
+    </div>
+  </div>
+  <div id="tut-pointer" aria-hidden="true">
+    <div class="tut-ptr-ripple"></div>
+    <svg viewBox="0 0 32 36" width="28" height="32">
+      <defs>
+        <linearGradient id="tutPtrGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fff6cc"/>
+          <stop offset="55%" stop-color="#ffd54a"/>
+          <stop offset="100%" stop-color="#d97a3a"/>
+        </linearGradient>
+      </defs>
+      <path d="M16 34 L4 16 L11 16 L11 3 L21 3 L21 16 L28 16 Z"
+        fill="url(#tutPtrGrad)" stroke="#070516" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="16,9 19,14 16,19 13,14" fill="#ffffff" opacity="0.9"/>
+    </svg>
+  </div>
+
   <!-- Lumi Hint Toast (Tap to dismiss) -->
   <div class="glass-panel" id="lumi-toast" title="Tap to dismiss"></div>
 
@@ -273,6 +302,7 @@
 <script src="js/player.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/tutorial.js"></script>
 <script src="js/game.js"></script>
 <script src="js/pwa.js"></script>
 </body>
