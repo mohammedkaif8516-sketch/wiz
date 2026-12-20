@@ -1617,3 +1617,15 @@ body.is-touch .dialogue-footer {
 body.is-touch .dialogue-hint {
   font-size: 9px;
 }
+
+/* ===== Chapter 2: Dragon Strike Button ===== */
+.dragon-strike-btn {
+  border-color: rgba(255, 107, 53, 0.85) !important;
+  background: linear-gradient(145deg, rgba(255, 107, 53, 0.28), rgba(184, 74, 155, 0.30)) !important;
+  box-shadow: 0 0 12px rgba(255, 107, 53, 0.45);
+}
+
+.dragon-strike-btn.on-cd {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}

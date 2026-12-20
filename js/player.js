@@ -170,6 +170,7 @@ class Player {
     this.onGround = false;
     if (!this.climbing) {
       for (const p of level.platforms) {
+        if (p.phasedOut) continue;
         if (this.x + 12 > p.x && this.x - 12 < p.x + p.w) {
           if (prevY <= p.y + 8 && this.y >= p.y && this.vy >= 0) {
             this.y = p.y;

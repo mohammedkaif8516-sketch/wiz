@@ -29,6 +29,7 @@ class InputManager {
         if (e.code === 'KeyQ' && callbacks.onPotions) callbacks.onPotions();
         if (e.code === 'KeyH' && callbacks.onHatchery) callbacks.onHatchery();
         if (e.code === 'KeyF' && callbacks.onCast) callbacks.onCast();
+        if (e.code === 'KeyX' && callbacks.onDragonStrike) callbacks.onDragonStrike();
         if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && callbacks.onJumpPress) callbacks.onJumpPress();
         if (e.code === 'Space' && callbacks.onSpaceTap) callbacks.onSpaceTap();
         if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code) && callbacks.onSelectSpell) {
@@ -118,6 +119,7 @@ class InputManager {
     };
     bindTap('touch-interact', callbacks.onInteract);
     bindTap('touch-cast', callbacks.onCast);
+    bindTap('touch-dragon', callbacks.onDragonStrike);
   }
 
   syncKeyVisuals() {
@@ -126,7 +128,8 @@ class InputManager {
       ['touch-right',    this.isRight()],
       ['touch-jump',     this.isJump()],
       ['touch-interact', !!this.keys.KeyE],
-      ['touch-cast',     !!this.keys.KeyF]
+      ['touch-cast',     !!this.keys.KeyF],
+      ['touch-dragon',   !!this.keys.KeyX]
     ];
     for (const [id, active] of map) {
       const el = document.getElementById(id);

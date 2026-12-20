@@ -11,6 +11,7 @@ class Game {
     this.input = new InputManager();
     this.ui = new UIManager();
     this.tutorial = new InteractiveTutorial(this);
+    this.ch2 = new Chapter2Manager(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -144,6 +145,8 @@ class Game {
         clearedLevels: this.clearedLevels,
         worldProgress: this.worldProgress,
         tutStep: this.tutorial ? this.tutorial.step : 12,
+        ch2TutStep: this.ch2 ? this.ch2.tutStep : 0,
+        ch2TutDone: this.ch2 ? this.ch2.tutDone : false,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -204,6 +207,11 @@ class Game {
       }
       if (Array.isArray(data.unlockedLevels)) this.unlockedLevels = Array.from(new Set(['level1', ...data.unlockedLevels]));
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
+      if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');
+      if (this.ch2 && typeof data.ch2TutStep === 'number') {
+        this.ch2.tutStep = data.ch2TutStep;
+        this.ch2.tutDone = !!data.ch2TutDone;
+      }
       if (this.tutorial) {
         if (typeof data.tutStep === 'number') {
           this.tutorial.step = data.tutStep;
@@ -395,6 +403,10 @@ class Game {
     else if (potionId === 'shrink') { this.player.buffs.shrink = 30; msg = 'Shrunk to Tiny Size (30s)!'; }
     else if (potionId === 'speed') { this.player.buffs.speed = 25; msg = 'Speed Boost Active (25s)!'; }
     else if (potionId === 'goldenElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 8; msg = 'Golden Elixir: Full Restore & Aura!'; }
+    else if (potionId === 'magmaBrew') { this.player.buffs.firePower = 30; msg = 'Magma Brew: +Spell Power (30s)!'; }
+    else if (potionId === 'astralDraught') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 25; msg = 'Astral Draught: Full Mana & Speed!'; }
+    else if (potionId === 'venomVial') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 3); this.player.shieldActive = true; msg = 'Venom Vial: +3 Hearts & Shield!'; }
+    else if (potionId === 'eclipseElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Eclipse Elixir: Full Restore & 12s Aura!'; }
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -1015,7 +1027,7 @@ class Game {
       bodyEl.querySelectorAll('[data-claim]').forEach(btn => btn.addEventListener('click', () => this.claimMission(btn.getAttribute('data-claim'))));
     } else {
       const count = Object.keys(this.discoveredDragons).length;
-      titleEl.textContent = `Dragon Collection (${count}/6 Discovered)`;
+      titleEl.textContent = `Dragon Collection (${count}/${Object.keys(DRAGON_TYPES).length} Discovered)`;
       subEl.textContent = 'Hatch and raise all 6 elemental species of the World Tree to complete your Codex.';
       let html = `<div class="grid-cards">`;
       for (const dt of Object.values(DRAGON_TYPES)) {
@@ -1473,7 +1485,7 @@ class Game {
   renderMapModal() {
     const bodyEl = document.getElementById('map-modal-body');
     const subEl = document.getElementById('map-modal-sub');
-    subEl.textContent = `Realms Unlocked: ${this.unlockedLevels.length}/5 • Cleared: ${this.clearedLevels.length}/5 • Return to Level 1 anytime for the Village.`;
+    subEl.textContent = `Realms Unlocked: ${this.unlockedLevels.length}/${LEVEL_ORDER.length} • Cleared: ${this.clearedLevels.length}/${LEVEL_ORDER.length} • Return to Level 1 anytime for the Village.`;
 
     let html = `<div class="grid-cards">`;
     for (const id of LEVEL_ORDER) {
@@ -1508,11 +1520,13 @@ class Game {
     if (statsEl) {
       const grownTrees = this.livingTrees.filter(t => t.stage >= 3).length;
       statsEl.innerHTML = `
-        <div class="vstat">Realms Cleared<strong>${this.clearedLevels.length} / 5</strong></div>
-        <div class="vstat">Dragons Hatched<strong>${this.dragons.length} (${Object.keys(this.discoveredDragons).length}/6 Species)</strong></div>
+        <div class="vstat">Realms Cleared<strong>${this.clearedLevels.length} / ${LEVEL_ORDER.length}</strong></div>
+        <div class="vstat">Dragons Hatched<strong>${this.dragons.length} (${Object.keys(this.discoveredDragons).length}/${Object.keys(DRAGON_TYPES).length} Species)</strong></div>
         <div class="vstat">Quests Completed<strong>${this.quests.completed.length} / ${Object.keys(QUEST_DEFS).length}</strong></div>
         <div class="vstat">Treasure &amp; Trees<strong>${this.gold}G • ${this.diamonds}D • ${grownTrees} Trees</strong></div>`;
     }
+    const ch2Btn = document.getElementById('btn-victory-ch2');
+    if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter === 2;
     document.getElementById('victory-overlay').classList.add('active');
     this.saveProgress();
   }
@@ -1646,6 +1660,7 @@ class Game {
     this.time += dtBase;
     this.ui.update(dtBase);
     if (this.tutorial) this.tutorial.update(dtBase);
+    if (this.ch2) this.ch2.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2230,6 +2245,18 @@ class Game {
       sky.addColorStop(0, '#070a14');
       sky.addColorStop(0.55, '#122622');
       sky.addColorStop(1, '#1f1636');
+    } else if (zone === 'caldera') {
+      sky.addColorStop(0, '#12060c');
+      sky.addColorStop(0.55, '#2e1018');
+      sky.addColorStop(1, '#1a0c24');
+    } else if (zone === 'astral') {
+      sky.addColorStop(0, '#07051c');
+      sky.addColorStop(0.5, '#1d124a');
+      sky.addColorStop(1, '#0c233d');
+    } else if (zone === 'obsidian') {
+      sky.addColorStop(0, '#09040e');
+      sky.addColorStop(0.5, '#260c26');
+      sky.addColorStop(1, '#171029');
     } else if (zone === 'spire') {
       sky.addColorStop(0, '#070417');
       sky.addColorStop(0.5, '#1c0f40');
@@ -2406,6 +2433,9 @@ class Game {
     }
 
     for (const p of this.level.platforms) {
+      ctx.save();
+      if (p.phasedOut) ctx.globalAlpha = 0.22;
+      else if (p.phaseWarn && Math.floor(t * 18) % 2 === 0) ctx.globalAlpha = 0.55;
       const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
       g.addColorStop(0, '#162d36'); g.addColorStop(1, '#090719');
       ctx.fillStyle = g;
@@ -2423,6 +2453,7 @@ class Game {
           ctx.quadraticCurveTo(vx + sw, p.y + p.h + 16, vx + sw * 0.5, p.y + p.h + 30); ctx.stroke();
         }
       }
+      ctx.restore();
     }
 
     for (const wz of this.level.waterZones) {
@@ -2534,10 +2565,12 @@ class Game {
       ctx.beginPath(); ctx.arc(l.x, l.y, 4.5, 0, Math.PI * 2); ctx.fill();
     }
 
+    if (this.ch2) this.ch2.drawWorldObjects(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
 
     for (const sp of this.spells) drawSoftGlowOrb(ctx, sp.x, sp.y, sp.id === 'fireBurst' ? 9 : 7, sp.color, t, 0, true);
+    if (this.ch2) this.ch2.drawProjectiles(ctx, t);
     for (const ep of this.enemyProjectiles) drawSoftGlowOrb(ctx, ep.x, ep.y, 7.5, ep.color, t, 0, false);
 
     // Player, Lumi & Active Dragon Companion
@@ -2700,6 +2733,7 @@ class Game {
     }
 
     if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);
+    if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
@@ -2745,6 +2779,7 @@ class Game {
         else if (this.mode === 'playing' || this.mode === 'potion' || this.mode === 'quest') this.openHatcheryModal('nests');
       },
       onCast: () => this.castActiveSpell(),
+      onDragonStrike: () => { if (this.ch2) this.ch2.triggerDragonStrike(); },
       onJumpPress: () => this.tryDoubleJump(),
       onSpaceTap: () => {
         if (this.mode === 'dialogue') this.advanceDialogue();
@@ -2820,11 +2855,13 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
 
 
+    const ch2BtnEv = document.getElementById('btn-victory-ch2');
+    if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
       this.mode = 'playing';

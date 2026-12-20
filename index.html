@@ -220,6 +220,7 @@
       </p>
       <div class="victory-stats" id="victory-stats"></div>
       <div class="btn-row" style="margin-bottom:0;">
+        <button class="neon-btn small magenta" id="btn-victory-ch2" hidden>Enter Chapter 2!</button>
         <button class="neon-btn small lime" id="btn-victory-continue">Continue Exploring</button>
         <button class="neon-btn small gold" id="btn-victory-home">Return to Home Village</button>
       </div>
@@ -280,6 +281,7 @@
     </div>
     <div class="touch-cluster">
       <button class="touch-btn" id="touch-interact" aria-label="Interact"><span>E</span><span class="desk-key">USE</span></button>
+      <button class="touch-btn dragon-strike-btn" id="touch-dragon" aria-label="Dragon Strike" hidden><span>🐉</span><span class="desk-key dragon-cd">X</span></button>
       <button class="touch-btn" id="touch-cast" aria-label="Cast Spell"><span>&#10022;</span><span class="desk-key">F</span></button>
       <button class="touch-btn jump-lg" id="touch-jump" aria-label="Jump"><span>&uarr;</span><span class="desk-key">SPACE</span></button>
     </div>
@@ -292,10 +294,12 @@
 <script src="js/assets.js"></script>
 <script src="js/input.js"></script>
 <script src="js/world.js"></script>
+<script src="js/chapter2_data.js"></script>
 <script src="js/player.js"></script>
 <script src="js/enemies.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/tutorial.js"></script>
+<script src="js/chapter2_systems.js"></script>
 <script src="js/game.js"></script>
 <script src="js/pwa.js"></script>
 </body>
