@@ -977,3 +977,26 @@ body.is-touch #boss-bar {
   border-color: rgba(216, 246, 255, 0.85);
   transform: scale(0.92);
 }
+
+/* ===== Fullscreen / PWA additions ===== */
+[hidden] { display: none !important; }
+
+.title-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: rgba(206, 224, 240, 0.75);
+  text-align: center;
+}
+
+/* Keep UI clear of notches / rounded corners / home bar when fullscreen */
+#hud {
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+}
+
+#touch-controls {
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+}
