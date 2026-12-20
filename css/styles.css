@@ -1629,33 +1629,7 @@ body.is-touch .dialogue-hint {
   opacity: 0.45;
   filter: grayscale(0.5);
 }
-
-/* ===== Mobile HUD Fix: 2x2 Action Cluster ===== */
-@media (max-width: 960px), (pointer: coarse) {
-  /* Wrap the right-side action buttons (E, Dragon, Cast, Jump) into a compact 2x2 cluster */
-  :has(> #touch-cast) {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: flex-end !important;
-    align-items: flex-end !important;
-    max-width: 148px !important;
-    gap: 8px !important;
-  }
-
-  /* Keep buttons slightly more compact on short mobile landscape screens */
-  @media (max-height: 460px) {
-    :has(> #touch-cast) {
-      max-width: 132px !important;
-      gap: 6px !important;
-    }
-    :has(> #touch-cast) .touch-btn {
-      width: 52px !important;
-      height: 52px !important;
-    }
-  }
-}
-
-/* ===== Mobile HUD Fix v2: True 2x2 Grid ===== */
+/* ===== Mobile HUD Fix v3: True 2x2 Grid + Large Fire Button ===== */
 @media (max-width: 960px), (pointer: coarse) {
   :has(> #touch-cast) {
     display: grid !important;
@@ -1667,30 +1641,38 @@ body.is-touch .dialogue-hint {
     gap: 8px !important;
   }
 
-  #touch-cast {
+  body.is-touch #touch-controls #touch-cast {
     width: 90px !important;
     height: 90px !important;
+    min-width: 90px !important;
+    min-height: 90px !important;
     font-size: 32px !important;
   }
+}
 
-  @media (max-height: 460px) {
-    :has(> #touch-cast) {
-      gap: 6px !important;
-    }
-    :has(> #touch-cast) > button {
-      width: 50px !important;
-      height: 50px !important;
-      font-size: 16px !important;
-    }
-    #touch-cast {
-      width: 82px !important;
-      height: 82px !important;
-      font-size: 30px !important;
-    }
-    #touch-jump {
-      width: 62px !important;
-      height: 62px !important;
-      font-size: 20px !important;
-    }
+@media (max-height: 460px) and (pointer: coarse), (max-width: 960px) and (max-height: 460px) {
+  :has(> #touch-cast) {
+    gap: 6px !important;
+  }
+  :has(> #touch-cast) > button {
+    width: 50px !important;
+    height: 50px !important;
+    min-width: 50px !important;
+    min-height: 50px !important;
+    font-size: 16px !important;
+  }
+  body.is-touch #touch-controls #touch-cast {
+    width: 84px !important;
+    height: 84px !important;
+    min-width: 84px !important;
+    min-height: 84px !important;
+    font-size: 30px !important;
+  }
+  body.is-touch #touch-controls #touch-jump {
+    width: 66px !important;
+    height: 66px !important;
+    min-width: 66px !important;
+    min-height: 66px !important;
+    font-size: 22px !important;
   }
 }
