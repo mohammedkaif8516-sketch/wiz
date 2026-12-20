@@ -204,7 +204,6 @@ class Game {
       this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
       this.updateQuestTracker();
       this.syncUxBadges();
-    if (this.tutorial) this.tutorial.update(dtBase);
     } catch (_) {}
   }
 
@@ -1590,6 +1589,7 @@ class Game {
     const dtBase = Math.min(rawDt, 0.045);
     this.time += dtBase;
     this.ui.update(dtBase);
+    if (this.tutorial) this.tutorial.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2740,9 +2740,12 @@ class Game {
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
     if (skipTut) skipTut.addEventListener('click', () => {
-      this.visualTutStep = 7;
-      if (this.tutorial) this.tutorial.update(dtBase);
-      this.saveProgress();
+      if (this.tutorial) this.tutorial.skip();
+    });
+    const replayTut = document.getElementById('btn-replay-tut');
+    if (replayTut) replayTut.addEventListener('click', () => {
+      if (this.tutorial) this.tutorial.reset();
+      this.togglePause();
     });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => {
