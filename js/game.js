@@ -66,6 +66,8 @@ class Game {
     this.clearedLevels = [];
     this.openerStep = 0;
     this.resetConfirmArmed = false;
+    this.tutorialStep = 0;
+    this.tutorialSeen = false;
     this.dialogue = {
       active: false, npcId: 'oakhart', lines: [], lineIdx: 0,
       charIdx: 0, charTimer: 0, actions: []
@@ -129,6 +131,7 @@ class Game {
         maxHp: this.player.maxHp,
         unlockedLevels: this.unlockedLevels,
         clearedLevels: this.clearedLevels,
+        tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -179,6 +182,7 @@ class Game {
       }
       if (Array.isArray(data.unlockedLevels)) this.unlockedLevels = Array.from(new Set(['level1', ...data.unlockedLevels]));
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
+      if (typeof data.tutorialSeen === 'boolean') this.tutorialSeen = data.tutorialSeen;
       if (typeof data.openerStep === 'number') this.openerStep = data.openerStep;
       else if (this.dragons.length > 0 || this.quests.completed.length > 0) this.openerStep = 3;
       this.ui.syncHUD(this.player, this.gold, this.diamonds, this.level.name, this.getActiveDragon());
@@ -1373,6 +1377,212 @@ class Game {
     this.saveProgress();
   }
 
+  // -----------------------------------------------------------------------
+  // COMPREHENSIVE BEGINNER'S TUTORIAL MODAL (MOBILE + DESKTOP)
+  // -----------------------------------------------------------------------
+  getTutorialChapters() {
+    return [
+      {
+        tab: '1. Controls',
+        title: 'Controls, Climbing & Movement',
+        html: `
+          <div class="tut-callout">
+            <strong>Your Goal:</strong> Restore Rootbound Village, brew magic potions, hatch 6 elemental dragon species, and defeat <strong>Malakor</strong> in Level 5.
+          </div>
+          <div class="tut-two-col">
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.cyan};">Mobile / Touch</div>
+              <ul class="tut-list">
+                <li><strong>&larr; / &rarr; (Left):</strong> Move left and right.</li>
+                <li><strong>&uarr; (Right):</strong> Jump, Double Jump (once unlocked), and climb up vines.</li>
+                <li><strong>✦ (Right):</strong> Cast your selected spell.</li>
+                <li><strong>E (Right):</strong> Talk, brew, hatch, plant trees, or enter portals (glows gold when in range).</li>
+                <li><strong>Bottom Bar:</strong> Tap a spell pill to switch active spells.</li>
+              </ul>
+            </div>
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.lime};">Desktop / Keyboard</div>
+              <ul class="tut-list">
+                <li><strong>A / D or &larr; / &rarr;:</strong> Move left and right.</li>
+                <li><strong>Space / W / &uarr;:</strong> Jump, Double Jump, or climb vines.</li>
+                <li><strong>F:</strong> Cast spell &bull; <strong>1–4:</strong> Switch spells.</li>
+                <li><strong>E:</strong> Interact with NPCs, trees, cauldron, hatchery, or portals.</li>
+                <li><strong>M / J / Q / H:</strong> Map, Quests, Potions, Hatchery &bull; <strong>ESC:</strong> Pause.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="item-card" style="margin-top:9px;">
+            <div class="item-title" style="color:${PALETTE.gold};">Climbing Vines &amp; Double Jump</div>
+            <div class="item-desc">Walk up to any glowing green vine (marked with rising gold sparkles) and hold <strong>Up / Jump</strong> to climb. While climbing, press <strong>Left/Right + Jump</strong> to hop off onto a ledge. Complete <strong>Archmage Zephyr's</strong> quest on the high canopy ledge in Level 1 to unlock <strong>Double Jump</strong> and +1 Max Heart!</div>
+          </div>`
+      },
+      {
+        tab: '2. Spells',
+        title: 'Spells, Combat & Checkpoints',
+        html: `
+          <div class="grid-cards">
+            <div class="item-card">
+              <div class="item-title"><span style="color:${PALETTE.cyan};">✦ [1] Light Bolt</span><span style="color:${PALETTE.gold};">12 Mana</span></div>
+              <div class="item-desc">Fast, reliable arcane bolt. Great for poking Thorn monsters and Wisps from a safe distance.</div>
+            </div>
+            <div class="item-card">
+              <div class="item-title"><span style="color:${PALETTE.lime};">🌿 [2] Vine Grab</span><span style="color:${PALETTE.gold};">16 Mana</span></div>
+              <div class="item-desc">Lashes enemies AND pulls nearby Gold, Diamonds, and Herbs straight toward you!</div>
+            </div>
+            <div class="item-card">
+              <div class="item-title"><span style="color:${PALETTE.frost};">❄ [3] Frost Shield</span><span style="color:${PALETTE.gold};">22 Mana</span></div>
+              <div class="item-desc">Wraps you in an ice barrier that completely absorbs the next hit or boss projectile.</div>
+            </div>
+            <div class="item-card">
+              <div class="item-title"><span style="color:${PALETTE.fire};">🔥 [4] Fire Burst</span><span style="color:${PALETTE.gold};">28 Mana</span></div>
+              <div class="item-desc">Fires heavy twin flames left and right for 2x damage—your best spell for breaking bosses.</div>
+            </div>
+          </div>
+          <div class="tut-callout" style="margin-top:9px;">
+            <strong>Combat Tips:</strong> Mana regenerates automatically (and twice as fast with an <strong>Ice Dragon</strong>). When a boss flashes a <strong>gold warning ring + !</strong>, jump or cast <strong>Frost Shield</strong>! Touching any stone <strong>Starlight Checkpoint</strong> heals +1 Heart and saves your respawn point.
+          </div>`
+      },
+      {
+        tab: '3. Potions',
+        title: 'Herbs & Witch Morwenna\'s Cauldron',
+        html: `
+          <div class="tut-two-col">
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.lime};">1. Gather &amp; Brew</div>
+              <div class="item-desc">Collect glowing herbs (<em>Glowmoss, Moon Dew, Fire Blossom, Frost Petal, Storm Feather, Dragon Scale</em>) across the woods or buy them from Witch Morwenna's shop. Stand by her bubbling cauldron in central Level 1 and press <strong>E</strong> to mix 2–3 herbs.</div>
+            </div>
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.gold};">2. Masterwork Stir Bonus</div>
+              <div class="item-desc">During brewing, tap <strong>STIR</strong> (or <strong>Space</strong>) when the gold marker enters the green sweet spot. Hitting it twice crafts a <strong>Masterwork (2x Potions)</strong> for the same ingredients!</div>
+            </div>
+          </div>
+          <div class="item-card" style="margin-top:9px;">
+            <div class="item-title" style="color:${PALETTE.magenta};">Potions Are Also Keys!</div>
+            <div class="item-desc">Don't drink your last potion blindly—look for the gold <strong>"Needed for Egg"</strong> badge in your Satchel:
+              <br>&bull; <strong>Glow Potion</strong> (Glowmoss + Glowmoss): Hatches Forest Eggs &amp; lights up dark caves.
+              <br>&bull; <strong>Shrink Potion</strong> (Frost Petal + Glowmoss): Hatches Shadow Eggs &amp; lets you squeeze through the <em>Tiny Root Hollow</em> in Level 1.
+              <br>&bull; <strong>Golden Elixir</strong> (Dragon Scale + Fire Blossom + Moon Dew): Hatches the Legendary Golden Dragon.</div>
+          </div>`
+      },
+      {
+        tab: '4. Dragons',
+        title: 'Starlight Hatchery & Dragon Companions',
+        html: `
+          <div class="tut-callout">
+            <strong>First-Timer Quick Win:</strong> You start with <strong>1 Forest Egg</strong> and <strong>1 Glow Potion</strong>! Open <strong>Hatchery</strong> right away to hatch <em>Verdantleaf</em> and set it as your flying companion.
+          </div>
+          <div class="grid-cards">
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.lime};">Forest — Verdantleaf</div><div class="item-desc"><strong>Heartbloom:</strong> Gently restores +1 Heart every 35s when injured.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.fire};">Fire — Emberwing</div><div class="item-desc"><strong>Ember Aura:</strong> +1 bonus damage on every spell you cast.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.frost};">Ice — Frostcrest</div><div class="item-desc"><strong>Chilled Ward:</strong> Doubles passive mana regeneration.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.storm};">Storm — Voltscale</div><div class="item-desc"><strong>Gale Lift:</strong> +15% movement speed &amp; +10% jump height.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.purple};">Shadow — Umbraveil</div><div class="item-desc"><strong>Veil Magnet:</strong> Pulls nearby Gold &amp; Herbs straight to you.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.gold};">Golden — Aurelion</div><div class="item-desc"><strong>Midas Starlight:</strong> +1 bonus Gold per coin &amp; +1 spell damage.</div></div>
+          </div>
+          <div class="item-card" style="margin-top:9px;">
+            <div class="item-desc"><strong>Growing &amp; Missions:</strong> Feed dragons (5 Gold) to evolve them from <em>Hatchling &rarr; Juvenile &rarr; Adult &rarr; Elder</em>. Send idle dragons on <strong>Expeditions</strong> in the Missions tab to passively farm herbs, Gold, Diamonds, and Dragon Scales!</div>
+          </div>`
+      },
+      {
+        tab: '5. Village',
+        title: 'Home Village, Quests & Living Trees',
+        html: `
+          <div class="tut-two-col">
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.gold};">NPCs &amp; Quest Markers</div>
+              <ul class="tut-list">
+                <li><strong>Green [!]:</strong> Villager has a new quest or needs rescue.</li>
+                <li><strong>Gold [?]:</strong> Quest ready to turn in for rewards!</li>
+                <li><strong>Edge Arrow:</strong> Follow the gold arrow on the left/right edge of the screen to find your active objective.</li>
+              </ul>
+            </div>
+            <div class="item-card">
+              <div class="item-title" style="color:${PALETTE.lime};">Living World Trees</div>
+              <ul class="tut-list">
+                <li><strong>Stage 0 &rarr; 1:</strong> Stand on a glowing soil mound and press <strong>E</strong> (5 Gold) to plant a sprout.</li>
+                <li><strong>Stage 1 &rarr; 3:</strong> Infuse with 20 Mana twice to grow a <strong>Radiant World Tree</strong>.</li>
+                <li><strong>Harvest:</strong> Every 28s, harvest golden starfruits for free Gold, Mana, and Herbs!</li>
+              </ul>
+            </div>
+          </div>
+          <div class="item-card" style="margin-top:9px;">
+            <div class="item-desc"><strong>Watch the Gold Dots:</strong> A small glowing dot on <strong>Quests</strong>, <strong>Potions</strong>, or <strong>Hatchery</strong> in the top bar means you have a quest to turn in, a brewable potion, a hatchable egg, or a finished dragon expedition waiting.</div>
+          </div>`
+      },
+      {
+        tab: '6. Realms',
+        title: 'The 5 Realms, Fast Travel & Saving',
+        html: `
+          <div class="grid-cards">
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.gold};">1. Whispering Woods</div><div class="item-desc">Your Home Village, Witch's Cauldron, Hatchery, and Elder Bramble Guardian.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.magenta};">2. Glimmer Caves</div><div class="item-desc">Dark underground roots. Drink a <strong>Glow Potion</strong> to expand Lumi's light!</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.cyan};">3. Fairy Canopy</div><div class="item-desc">Ride rising wind currents. <strong>Adult/Elder</strong> dragons let you glide by holding Jump!</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.lime};">4. Witch's Bog</div><div class="item-desc">Misty marshland with rare Dragon Scales and the triple-shot Blightfang Hydra.</div></div>
+            <div class="item-card"><div class="item-title" style="color:${PALETTE.purple};">5. The Wizard's Spire</div><div class="item-desc">Final summit! Claim the Golden Egg and defeat <strong>Malakor, the Rootbound Lich</strong>.</div></div>
+          </div>
+          <div class="tut-callout" style="margin-top:9px;">
+            <strong>Fast Travel &amp; Auto-Save:</strong> Defeating each realm's boss unlocks the next realm. Open <strong>Map [M]</strong> anytime to jump back to Level 1 for brewing or hatching. Your progress auto-saves whenever you switch tabs, pause, or close the game!
+          </div>`
+      }
+    ];
+  }
+
+  openTutorialModal(step = 0, returnToMode = null) {
+    this._tutReturnMode = returnToMode || (this.mode === 'tutorial' ? (this._tutReturnMode || 'playing') : this.mode);
+    document.getElementById('pause-overlay').classList.remove('active');
+    document.getElementById('potion-overlay').classList.remove('active');
+    document.getElementById('hatchery-overlay').classList.remove('active');
+    document.getElementById('quest-overlay').classList.remove('active');
+    document.getElementById('map-overlay').classList.remove('active');
+    this.tutorialStep = EASING.clamp(step, 0, 5);
+    this.mode = 'tutorial';
+    document.getElementById('tutorial-overlay').classList.add('active');
+    this.renderTutorialModal();
+  }
+
+  closeTutorialModal() {
+    if (this.mode !== 'tutorial') return;
+    this.tutorialSeen = true;
+    document.getElementById('tutorial-overlay').classList.remove('active');
+    const back = this._tutReturnMode || 'playing';
+    this.mode = back;
+    if (back === 'title') {
+      document.getElementById('title-overlay').classList.add('active');
+    } else if (back === 'paused') {
+      document.getElementById('pause-overlay').classList.add('active');
+    }
+    this.saveProgress();
+  }
+
+  renderTutorialModal() {
+    const chapters = this.getTutorialChapters();
+    const cur = chapters[this.tutorialStep] || chapters[0];
+    document.getElementById('tut-modal-title').textContent = cur.title;
+    document.getElementById('tut-step-indicator').textContent = `${this.tutorialStep + 1} / ${chapters.length}`;
+
+    const tabsEl = document.getElementById('tut-tabs');
+    tabsEl.innerHTML = '';
+    chapters.forEach((ch, idx) => {
+      const b = document.createElement('button');
+      b.className = 'tab-btn' + (idx === this.tutorialStep ? ' active' : '');
+      b.textContent = ch.tab;
+      b.addEventListener('click', () => {
+        this.tutorialStep = idx;
+        this.renderTutorialModal();
+      });
+      tabsEl.appendChild(b);
+    });
+
+    const bodyEl = document.getElementById('tut-modal-body');
+    bodyEl.innerHTML = cur.html;
+    bodyEl.scrollTop = 0;
+
+    const prevBtn = document.getElementById('btn-tut-prev');
+    const nextBtn = document.getElementById('btn-tut-next');
+    prevBtn.disabled = this.tutorialStep === 0;
+    nextBtn.textContent = this.tutorialStep === chapters.length - 1 ? 'Start Playing!' : 'Next →';
+  }
+
   openMapModal() {
     if (this.mode !== 'playing' && this.mode !== 'potion' && this.mode !== 'hatchery' && this.mode !== 'quest' && this.mode !== 'map') return;
     document.getElementById('potion-overlay').classList.remove('active');
@@ -1529,6 +1739,7 @@ class Game {
 
   togglePause() {
     if (this.mode === 'dialogue') { this.closeDialogue(); return; }
+    if (this.mode === 'tutorial') { this.closeTutorialModal(); return; }
     if (this.mode === 'map') { this.closeMapModal(); return; }
     if (this.mode === 'quest') { this.closeQuestModal(); return; }
     if (this.mode === 'potion') { this.closePotionModal(); return; }
@@ -2573,6 +2784,9 @@ class Game {
       document.getElementById('spell-bar').classList.add('visible');
       document.getElementById('touch-controls').classList.add('visible');
       this.updateQuestTracker();
+      if (!this.tutorialSeen) {
+        this.openTutorialModal(0, 'playing');
+      }
       this.syncUxBadges();
       if (this.openerStep === 0 && this.level.id === 'level1') {
         this.showLumiHint(`Step 1/3: Walk right and ${this.promptKey()} to speak with Elder Oakhart!`);
@@ -2624,6 +2838,19 @@ class Game {
       else if (this.mode === 'playing' || this.mode === 'potion' || this.mode === 'hatchery' || this.mode === 'quest') this.openMapModal();
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
+    document.getElementById('btn-title-tutorial').addEventListener('click', () => {
+      document.getElementById('title-overlay').classList.remove('active');
+      this.openTutorialModal(0, 'title');
+    });
+    document.getElementById('btn-pause-tutorial').addEventListener('click', () => this.openTutorialModal(0, 'paused'));
+    document.getElementById('btn-close-tutorial').addEventListener('click', () => this.closeTutorialModal());
+    document.getElementById('btn-tut-prev').addEventListener('click', () => {
+      if (this.tutorialStep > 0) { this.tutorialStep--; this.renderTutorialModal(); }
+    });
+    document.getElementById('btn-tut-next').addEventListener('click', () => {
+      if (this.tutorialStep < 5) { this.tutorialStep++; this.renderTutorialModal(); }
+      else { this.closeTutorialModal(); }
+    });
 
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
