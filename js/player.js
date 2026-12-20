@@ -76,12 +76,16 @@ class Player {
     const down = input.isDown();
 
     const onVine = level.climbables.some(c =>
-      this.x > c.x - 14 && this.x < c.x + c.w + 14 &&
-      this.y >= c.y && this.y <= c.y + c.h + 10
+      this.x > c.x - 24 && this.x < c.x + c.w + 24 &&
+      this.y >= c.y - 14 && this.y <= c.y + c.h + 22
     );
 
-    if (onVine && (up || down)) this.climbing = true;
-    else if (!onVine) this.climbing = false;
+    if (onVine && (up || down)) {
+      this.climbing = true;
+      this.jumpsLeft = game.doubleJumpUnlocked ? 2 : 1;
+    } else if (!onVine) {
+      this.climbing = false;
+    }
 
     // Companion passive: Storm Gale Lift (+15% speed & +10% jump)
     const stormSpd = compType === 'storm' ? 1.15 : 1.0;
@@ -98,8 +102,15 @@ class Player {
     }
 
     if (this.climbing) {
-      this.vy = up ? -PHYSICS.climbSpeed : down ? PHYSICS.climbSpeed : 0;
+      const climbSpd = PHYSICS.climbSpeed * 1.18;
+      this.vy = up ? -climbSpd : down ? climbSpd : 0;
       this.onGround = false;
+      if (input.isJump() && !up && (left || right)) {
+        this.climbing = false;
+        this.vy = PHYSICS.jumpForce * 0.78;
+        this.vx = (left ? -1 : 1) * moveSpd * 1.05;
+        game.audio.playJump();
+      }
     } else {
       if (input.isJump() && this.onGround) {
         const stormJmp = compType === 'storm' ? 1.10 : 1.0;

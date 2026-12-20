@@ -2319,17 +2319,37 @@ class Game {
         dctx.fill();
       };
 
-      const lumiRad = this.player.buffs.glow > 0 ? 275 : 165;
-      punchHole(this.player.x, this.player.y - 22, 130);
+      const lumiRad = this.player.buffs.glow > 0 ? 310 : 195;
+      punchHole(this.player.x, this.player.y - 22, 150);
       punchHole(this.lumi.x, this.lumi.y, lumiRad);
-      if (this.getActiveDragon()) punchHole(this.dragonCompanion.x, this.dragonCompanion.y, 115);
+      if (this.getActiveDragon()) punchHole(this.dragonCompanion.x, this.dragonCompanion.y, 130);
       if (this.level.crystals) {
-        for (const cr of this.level.crystals) punchHole(cr.x, cr.y - 16, 105);
+        for (const cr of this.level.crystals) punchHole(cr.x, cr.y - 16, 125);
       }
       for (const cp of this.checkpoints) {
-        if (cp.active) punchHole(cp.x, cp.y - 40, 120);
+        if (cp.active) punchHole(cp.x, cp.y - 40, 135);
+      }
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - this.player.x, e.y - this.player.y) < 420) {
+          punchHole(e.x, e.y, 92);
+        }
+      }
+      if (this.miniBoss && !this.miniBoss.defeated) {
+        punchHole(this.miniBoss.x, this.miniBoss.y, 165);
       }
       ctx.drawImage(this._darkCanvas, 0, 0);
+      ctx.save();
+      ctx.translate(-camX + shakeX, -camY + shakeY);
+      for (const e of this.enemies) {
+        if (!e.dead && Math.hypot(e.x - this.player.x, e.y - this.player.y) < 440) {
+          drawSubtleCoreGlow(ctx, e.x, e.y, 18, PALETTE.magenta, t, e.id, 1.35);
+          e.draw(ctx, t);
+        }
+      }
+      if (this.miniBoss && !this.miniBoss.defeated) {
+        this.miniBoss.draw(ctx, t);
+      }
+      ctx.restore();
     }
 
     if (this.hurtFlash > 0) {

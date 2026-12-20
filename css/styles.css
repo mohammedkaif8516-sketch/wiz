@@ -931,7 +931,18 @@ body.is-touch #touch-controls.visible {
 }
 
 body.is-touch #spell-bar {
-  bottom: 84px;
+  bottom: 92px;
+}
+body.is-touch #hud {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body.is-touch #hud::-webkit-scrollbar {
+  display: none;
+}
+body.is-touch .hud-group {
+  flex-wrap: nowrap;
 }
 
 body.is-touch #boss-bar {

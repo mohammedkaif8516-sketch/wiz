@@ -72,9 +72,33 @@ class InputManager {
 
     bindHold('touch-left', 'left');
     bindHold('touch-right', 'right');
-    bindHold('touch-jump', 'jump');
     const tjEl = document.getElementById('touch-jump');
-    if (tjEl) tjEl.addEventListener('pointerdown', () => { if (callbacks.onJumpPress) callbacks.onJumpPress(); });
+    if (tjEl) {
+      const jumpSet = this.activePointers.jump;
+      const syncJump = () => {
+        this.touch.jump = jumpSet.size > 0;
+        tjEl.classList.toggle('pressed', this.touch.jump);
+      };
+      tjEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockAudio();
+        if (tjEl.setPointerCapture) {
+          try { tjEl.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        const wasHeld = jumpSet.size > 0;
+        jumpSet.add(e.pointerId);
+        syncJump();
+        if (!wasHeld && callbacks.onJumpPress) callbacks.onJumpPress();
+      });
+      const releaseJump = (e) => {
+        e.preventDefault();
+        jumpSet.delete(e.pointerId);
+        syncJump();
+      };
+      tjEl.addEventListener('pointerup', releaseJump);
+      tjEl.addEventListener('pointercancel', releaseJump);
+      tjEl.addEventListener('lostpointercapture', releaseJump);
+    }
 
     const bindTap = (id, fn) => {
       const el = document.getElementById(id);

@@ -47,8 +47,13 @@ class Enemy {
     if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
 
     if (this.kind === 'thorn') {
+      ctx.strokeStyle = hexToRgba(PALETTE.lime, 0.72);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 18.5, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.rotate(time * 2.8 * this.dir);
-      ctx.fillStyle = '#1b3527';
+      ctx.fillStyle = '#244734';
       ctx.beginPath();
       ctx.arc(0, 0, 17, 0, Math.PI * 2);
       ctx.fill();
@@ -68,16 +73,19 @@ class Enemy {
       ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
       ctx.fill();
     } else if (this.kind === 'wisp') {
-      drawSubtleCoreGlow(ctx, 0, 0, 14, PALETTE.lime, time, this.id, 1);
-      ctx.fillStyle = '#101c16';
+      drawSubtleCoreGlow(ctx, 0, 0, 22, PALETTE.lime, time, this.id, 1.55);
+      ctx.fillStyle = '#1b3326';
       ctx.beginPath();
       ctx.moveTo(0, -21 + Math.sin(time * 7) * 2.5);
       ctx.quadraticCurveTo(13, -4, 0, 14);
       ctx.quadraticCurveTo(-13, -4, 0, -21);
       ctx.fill();
-      ctx.fillStyle = PALETTE.lime;
-      ctx.fillRect(-5, -4, 2.8, 3.6);
-      ctx.fillRect(2, -4, 2.8, 3.6);
+      ctx.strokeStyle = hexToRgba(PALETTE.cyan, 0.7);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#eaffc2';
+      ctx.fillRect(-5.5, -4.5, 3.6, 4.4);
+      ctx.fillRect(2, -4.5, 3.6, 4.4);
     }
 
     if (this.hp < this.maxHp) {
