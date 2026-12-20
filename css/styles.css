@@ -1629,3 +1629,28 @@ body.is-touch .dialogue-hint {
   opacity: 0.45;
   filter: grayscale(0.5);
 }
+
+/* ===== Mobile HUD Fix: 2x2 Action Cluster ===== */
+@media (max-width: 960px), (pointer: coarse) {
+  /* Wrap the right-side action buttons (E, Dragon, Cast, Jump) into a compact 2x2 cluster */
+  :has(> #touch-cast) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    align-items: flex-end !important;
+    max-width: 148px !important;
+    gap: 8px !important;
+  }
+
+  /* Keep buttons slightly more compact on short mobile landscape screens */
+  @media (max-height: 460px) {
+    :has(> #touch-cast) {
+      max-width: 132px !important;
+      gap: 6px !important;
+    }
+    :has(> #touch-cast) .touch-btn {
+      width: 52px !important;
+      height: 52px !important;
+    }
+  }
+}
