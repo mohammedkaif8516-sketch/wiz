@@ -4,226 +4,56 @@ const fs = require('fs');
 const path = require('path');
 
 const DRY_RUN = process.argv.includes('--dry-run');
+const cssPath = path.join(process.cwd(), 'css/styles.css');
 
-const UPGRADE_JS = `'use strict';
-
-// =========================================================================
-// UNIFIED CHAPTER 2-10 TUTORIAL UPGRADE (CHAPTER 1 POLISH & MOBILE UX)
-// =========================================================================
-(function upgradeChapterTutorials() {
-  const CH_TARGETS = {
-    2:  { level: 'level6',  t: [{ x: 290, y: 580, lbl: 'Ember Core' },        { x: 470, y: 560, lbl: 'Thermal Geyser' },   { x: 490, y: 458, lbl: 'Magma Egg' }] },
-    3:  { level: 'level9',  t: [{ x: 295, y: 582, lbl: 'Abyssal Pearl' },     { x: 460, y: 580, lbl: 'Jelly-Pad' },        { x: 495, y: 365, lbl: 'Tidal Egg' }] },
-    4:  { level: 'level12', t: [{ x: 295, y: 582, lbl: 'Starmetal Ingot' },   { x: 470, y: 480, lbl: 'Gravity Well' },     { x: 505, y: 315, lbl: 'Forge Egg' }] },
-    5:  { level: 'level15', t: [{ x: 300, y: 582, lbl: 'Dream Petal' },       { x: 470, y: 535, lbl: 'Dream Mirror' },     { x: 810, y: 482, lbl: 'Dream Egg' }] },
-    6:  { level: 'level18', t: [{ x: 310, y: 582, lbl: 'Singularity Dust' },  { x: 565, y: 505, lbl: 'Slingshot' },        { x: 840, y: 448, lbl: 'Horizon Egg' }] },
-    7:  { level: 'level21', t: [{ x: 310, y: 582, lbl: 'Boreal Shard' },      { x: 610, y: 500, lbl: 'Aurora Stream' },    { x: 900, y: 438, lbl: 'Boreal Egg' }] },
-    8:  { level: 'level24', t: [{ x: 310, y: 582, lbl: 'Sunstone Shard' },    { x: 485, y: 565, lbl: 'Dune Spiral' },      { x: 525, y: 338, lbl: 'Dune Egg' }] },
-    9:  { level: 'level27', t: [{ x: 310, y: 582, lbl: 'Stormglass' },        { x: 485, y: 550, lbl: 'Lightning Conduit' },{ x: 525, y: 334, lbl: 'Volt Egg' }] },
-    10: { level: 'level30', t: [{ x: 310, y: 582, lbl: 'Dawn Petal' },        { x: 485, y: 545, lbl: 'Dawn Prism' },       { x: 525, y: 328, lbl: 'Dawn Egg' }] }
-  };
-
-  function hideTutorialChrome() {
-    const hud = document.getElementById('tut-hud');
-    const ptr = document.getElementById('tut-pointer');
-    if (hud) hud.classList.remove('visible');
-    if (ptr) ptr.classList.remove('visible');
-    document.querySelectorAll('.tut-spotlight').forEach(el => el.classList.remove('tut-spotlight'));
-  }
-
-  function pointToElement(el) {
-    document.querySelectorAll('.tut-spotlight').forEach(n => n.classList.remove('tut-spotlight'));
-    const ptr = document.getElementById('tut-pointer');
-    if (el && el.offsetParent !== null) {
-      el.classList.add('tut-spotlight');
-      if (ptr) {
-        const r = el.getBoundingClientRect();
-        const above = r.top > 76;
-        ptr.style.left = \`\${Math.round(r.left + r.width / 2)}px\`;
-        ptr.style.top = \`\${Math.round(above ? r.top - 10 : r.bottom + 10)}px\`;
-        ptr.classList.toggle('point-up', !above);
-        ptr.classList.add('visible');
-      }
-    } else if (ptr) {
-      ptr.classList.remove('visible');
-    }
-  }
-
-  // Draw Chapter-1-style pulsing world beacon + off-screen directional edge arrow
-  function drawEnhancedBeacon(ctx, camX, camY, w, h, t, target) {
-    if (!target) return;
-    const sx = target.x - camX;
-    const sy = target.y - camY;
-
-    ctx.save();
-    if (sx > 24 && sx < w - 24 && sy > 24 && sy < h - 24) {
-      // On-screen pulsing beacon + bobbing down-arrow
-      const pulse = 22 + Math.sin(t * 5.2) * 4;
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([6, 4]);
-      ctx.beginPath();
-      ctx.arc(sx, sy, pulse, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      const bob = Math.sin(t * 6) * 4;
-      ctx.fillStyle = PALETTE.gold;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - 24 + bob);
-      ctx.lineTo(sx - 7, sy - 35 + bob);
-      ctx.lineTo(sx + 7, sy - 35 + bob);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.font = '800 10.5px "Trebuchet MS", sans-serif';
-      ctx.fillStyle = '#fff6cc';
-      ctx.textAlign = 'center';
-      ctx.fillText(target.lbl.toUpperCase(), sx, sy - 41 + bob);
-    } else {
-      // Off-screen directional edge indicator
-      const goRight = sx >= w - 24;
-      const ex = goRight ? w - 64 : 64;
-      const ey = Math.max(96, Math.min(h - 110, sy));
-      const dist = Math.max(1, Math.round(Math.abs(sx - w / 2) / 10));
-      const bob = Math.sin(t * 6) * 4;
-
-      ctx.fillStyle = 'rgba(10, 8, 28, 0.86)';
-      ctx.strokeStyle = PALETTE.gold;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(ex - 54, ey - 16, 108, 32, 16);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#fff6cc';
-      ctx.font = '800 10px "Trebuchet MS", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(goRight ? \`\${target.lbl} →\` : \`← \${target.lbl}\`, ex + (goRight ? bob * 0.4 : -bob * 0.4), ey - 2);
-      ctx.fillStyle = PALETTE.gold;
-      ctx.font = '700 9px "Trebuchet MS", sans-serif';
-      ctx.fillText(\`\${dist}m\`, ex, ey + 11);
-    }
-    ctx.restore();
-  }
-
-  const CLASSES = [
-    [2,  typeof Chapter2Manager  !== 'undefined' ? Chapter2Manager  : null],
-    [3,  typeof Chapter3Manager  !== 'undefined' ? Chapter3Manager  : null],
-    [4,  typeof Chapter4Manager  !== 'undefined' ? Chapter4Manager  : null],
-    [5,  typeof Chapter5Manager  !== 'undefined' ? Chapter5Manager  : null],
-    [6,  typeof Chapter6Manager  !== 'undefined' ? Chapter6Manager  : null],
-    [7,  typeof Chapter7Manager  !== 'undefined' ? Chapter7Manager  : null],
-    [8,  typeof Chapter8Manager  !== 'undefined' ? Chapter8Manager  : null],
-    [9,  typeof Chapter9Manager  !== 'undefined' ? Chapter9Manager  : null],
-    [10, typeof Chapter10Manager !== 'undefined' ? Chapter10Manager : null]
-  ];
-
-  for (const [chNum, Cls] of CLASSES) {
-    if (!Cls || !Cls.prototype) continue;
-    const origUpdate = Cls.prototype.updateTutorial;
-
-    Cls.prototype.updateTutorial = function () {
-      const g = this.game;
-      const cfg = CH_TARGETS[chNum];
-
-      // Auto-hide if paused, in menu, or player left this chapter's intro level
-      if (g.level && g.level.chapter === chNum) {
-        if (this.tutDone || g.level.id !== cfg.level || g.mode === 'paused' || g.mode === 'title' || g.mode === 'gameover' || g.mode === 'victory') {
-          if (!g.tutorial || g.tutorial.done) hideTutorialChrome();
-          return;
-        }
-      }
-
-      if (origUpdate) origUpdate.call(this);
-
-      // Enhance mobile spotlighting on Hatchery steps (Steps 3 & 4)
-      if (!this.tutDone && g.level && g.level.id === cfg.level) {
-        const isTouch = document.body.classList.contains('is-touch');
-        if (isTouch) {
-          const actEl = document.getElementById('tut-hud-action');
-          if (actEl) {
-            actEl.innerHTML = actEl.innerHTML
-              .replace(/Open Hatchery.*?\[H\]/i, 'Tap <span class="tut-kbd">HATCHERY</span>')
-              .replace(/Press <span class="tut-kbd">X<\/span>/i, 'Tap <span class="tut-kbd">🐉</span>');
-          }
-        }
-        // Step 4: if already inside My Dragons tab, spotlight the "Fly With Me" button directly
-        if (this.tutStep === 4 && g.mode === 'hatchery') {
-          const flyBtn = document.querySelector('[data-comp]:not(.lime)');
-          if (flyBtn && flyBtn.offsetParent !== null) {
-            pointToElement(flyBtn);
-          }
-        }
-      }
-    };
-
-    Cls.prototype.drawTutorialWorld = function (ctx, camX, camY, w, h, t) {
-      const g = this.game;
-      const cfg = CH_TARGETS[chNum];
-      if (!cfg || this.tutDone || g.level.id !== cfg.level || g.mode !== 'playing') return;
-      const target = cfg.t[this.tutStep];
-      if (target) drawEnhancedBeacon(ctx, camX, camY, w, h, t, target);
-    };
-  }
-
-  // Hook Pause Menu "Replay Tutorial" so it replays the CURRENT chapter's tutorial
-  if (typeof Game !== 'undefined' && Game.prototype) {
-    const origBind = Game.prototype.bindUIEvents;
-    if (typeof origBind === 'function') {
-      Game.prototype.bindUIEvents = function () {
-        const res = origBind.apply(this, arguments);
-        const replayBtn = document.getElementById('btn-replay-tutorial');
-        if (replayBtn) {
-          replayBtn.addEventListener('click', () => {
-            const ch = (this.level && this.level.chapter) || 1;
-            const mgr = ch >= 2 ? this['ch' + ch] : null;
-            if (mgr && typeof mgr.resetTutorial === 'function') {
-              mgr.resetTutorial();
-              const cfg = CH_TARGETS[ch];
-              if (cfg && this.level.id !== cfg.level) this.travelToLevel(cfg.level);
-            }
-          });
-        }
-        return res;
-      };
-    }
-  }
-})();
-`;
-
-const jsDir = path.join(process.cwd(), 'js');
-const targetJs = path.join(jsDir, 'chapter_tutorials_upgrade.js');
-const indexPath = path.join(process.cwd(), 'index.html');
-
-if (!fs.existsSync(indexPath)) {
-  console.error('[ERROR] index.html not found in current directory.');
+if (!fs.existsSync(cssPath)) {
+  console.error('[ERROR] css/styles.css not found.');
   process.exit(1);
 }
 
-if (DRY_RUN) {
-  console.log('[DRY-RUN] Would create js/chapter_tutorials_upgrade.js');
-} else {
-  if (!fs.existsSync(jsDir)) fs.mkdirSync(jsDir, { recursive: true });
-  fs.writeFileSync(targetJs, UPGRADE_JS, 'utf8');
-  console.log('[CREATED] js/chapter_tutorials_upgrade.js');
+const MARKER = '/* ===== Mobile HUD Fix v2: True 2x2 Grid ===== */';
+const before = fs.readFileSync(cssPath, 'utf8');
+
+if (before.includes(MARKER)) {
+  console.log('[NOOP] Mobile HUD Fix v2 already applied to css/styles.css');
+  process.exit(0);
 }
 
-const htmlBefore = fs.readFileSync(indexPath, 'utf8');
-if (htmlBefore.includes('js/chapter_tutorials_upgrade.js')) {
-  console.log('[NOOP] index.html already loads js/chapter_tutorials_upgrade.js');
-} else {
-  const htmlAfter = htmlBefore.replace(
-    `<script src="js/game.js"></script>`,
-    `<script src="js/game.js"></script>\n<script src="js/chapter_tutorials_upgrade.js"></script>`
-  );
-  if (DRY_RUN) {
-    console.log('[DRY-RUN] Would inject js/chapter_tutorials_upgrade.js into index.html');
-  } else {
-    fs.copyFileSync(indexPath, `${indexPath}.bak`);
-    fs.writeFileSync(indexPath, htmlAfter, 'utf8');
-    console.log('[PATCHED] index.html (backup: index.html.bak)');
+const FIX_CSS = `
+${MARKER}
+@media (max-width: 960px), (pointer: coarse) {
+  :has(> #touch-cast) {
+    display: grid !important;
+    grid-template-columns: repeat(2, auto) !important;
+    justify-items: center !important;
+    align-items: end !important;
+    max-width: none !important;
+    width: auto !important;
+    gap: 8px !important;
+  }
+
+  @media (max-height: 460px) {
+    :has(> #touch-cast) {
+      gap: 6px !important;
+    }
+    :has(> #touch-cast) > button {
+      width: 50px !important;
+      height: 50px !important;
+      font-size: 16px !important;
+    }
+    #touch-jump {
+      width: 62px !important;
+      height: 62px !important;
+      font-size: 20px !important;
+    }
   }
 }
+`;
 
-console.log('Done.');
+if (DRY_RUN) {
+  console.log('[DRY-RUN] Would append Mobile HUD Fix v2 (2x2 Grid) to css/styles.css');
+} else {
+  fs.copyFileSync(cssPath, `${cssPath}.bak`);
+  fs.writeFileSync(cssPath, before + FIX_CSS, 'utf8');
+  console.log('[PATCHED] css/styles.css (backup: css/styles.css.bak)');
+}

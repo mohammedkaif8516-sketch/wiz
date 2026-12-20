@@ -1654,3 +1654,32 @@ body.is-touch .dialogue-hint {
     }
   }
 }
+
+/* ===== Mobile HUD Fix v2: True 2x2 Grid ===== */
+@media (max-width: 960px), (pointer: coarse) {
+  :has(> #touch-cast) {
+    display: grid !important;
+    grid-template-columns: repeat(2, auto) !important;
+    justify-items: center !important;
+    align-items: end !important;
+    max-width: none !important;
+    width: auto !important;
+    gap: 8px !important;
+  }
+
+  @media (max-height: 460px) {
+    :has(> #touch-cast) {
+      gap: 6px !important;
+    }
+    :has(> #touch-cast) > button {
+      width: 50px !important;
+      height: 50px !important;
+      font-size: 16px !important;
+    }
+    #touch-jump {
+      width: 62px !important;
+      height: 62px !important;
+      font-size: 20px !important;
+    }
+  }
+}
