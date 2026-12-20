@@ -11,6 +11,7 @@ class Game {
     this.input = new InputManager();
     this.ui = new UIManager();
     this.tutorial = new InteractiveTutorial(this);
+    this.recipeSage = new RecipeSageManager(this);
     this.ch2 = new Chapter2Manager(this);
     this.ch3 = new Chapter3Manager(this);
     this.ch4 = new Chapter4Manager(this);
@@ -362,6 +363,7 @@ class Game {
 
   castActiveSpell() {
     if (this.mode !== 'playing') return;
+    if (this.recipeSage && this.recipeSage.tryInteract()) return;
     const sp = SPELLS[this.selectedSpellIdx];
     if (this.player.mana < sp.mana) {
       this.showLumiHint('Not enough mana! Grab glowing Mana Crystals or wait a moment.');
@@ -1723,6 +1725,7 @@ class Game {
         return;
       }
     }
+    if (this.recipeSage && this.recipeSage.isPlayerNear()) return true;
     const pt = this.level.portal;
     if (pt && Math.hypot(this.player.x - pt.x, this.player.y - pt.y) < 88) {
       if (this.miniBoss && !this.miniBoss.defeated) {
@@ -1773,6 +1776,7 @@ class Game {
     this.time += dtBase;
     this.ui.update(dtBase);
     if (this.tutorial) this.tutorial.update(dtBase);
+    if (this.recipeSage) this.recipeSage.update(dtBase);
     if (this.ch2) this.ch2.update(dtBase);
     if (this.ch3) this.ch3.update(dtBase);
     if (this.ch4) this.ch4.update(dtBase);
@@ -2797,6 +2801,7 @@ class Game {
     if (this.ch8) this.ch8.drawWorldObjects(ctx, t);
     if (this.ch9) this.ch9.drawWorldObjects(ctx, t);
     if (this.ch10) this.ch10.drawWorldObjects(ctx, t);
+    if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
 
