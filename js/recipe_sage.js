@@ -356,3 +356,187 @@ class RecipeSageManager {
     return true;
   };
 })();
+
+/* sage-scholar-look */
+(function upgradeRecipeSageVisuals() {
+  if (typeof RecipeSageManager === 'undefined') return;
+
+  RecipeSageManager.prototype.draw = function (ctx, t) {
+    const g = this.game;
+    const sage = this.getCurrentSage();
+    if (!sage) return;
+
+    const accent = sage.color || '#7cf7ff';
+    const breathe = Math.sin(t * 2.4) * 0.8;
+
+    ctx.save();
+    ctx.translate(sage.x, sage.y);
+
+    // Grounded shadow (removes floating/ghostly feel)
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 15, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Boots
+    ctx.fillStyle = '#2a1d17';
+    ctx.beginPath();
+    ctx.roundRect(-9, -4, 7, 5, 2);
+    ctx.roundRect(2, -4, 7, 5, 2);
+    ctx.fill();
+
+    // Scholar's robe (warm solid fabric with chapter-colored trim)
+    ctx.fillStyle = '#2b2442';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-13, -2);
+    ctx.lineTo(-10, -29 + breathe);
+    ctx.lineTo(10, -29 + breathe);
+    ctx.lineTo(13, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Robe sash & collar
+    ctx.fillStyle = '#d9a441';
+    ctx.fillRect(-10, -14 + breathe, 20, 3);
+    ctx.fillStyle = '#3d335c';
+    ctx.beginPath();
+    ctx.moveTo(-8, -29 + breathe);
+    ctx.lineTo(0, -23 + breathe);
+    ctx.lineTo(8, -29 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warm visible head & face
+    ctx.fillStyle = '#f2c79d';
+    ctx.beginPath();
+    ctx.arc(0, -36 + breathe, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Friendly dark eyes & small beard
+    ctx.fillStyle = '#1b1424';
+    ctx.beginPath();
+    ctx.arc(-3, -37 + breathe, 1.4, 0, Math.PI * 2);
+    ctx.arc(3, -37 + breathe, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#d8d4e0';
+    ctx.beginPath();
+    ctx.moveTo(-5.5, -32 + breathe);
+    ctx.quadraticCurveTo(0, -25 + breathe, 5.5, -32 + breathe);
+    ctx.closePath();
+    ctx.fill();
+
+    // Scholar's cap / brimmed hat
+    ctx.fillStyle = '#241d38';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, -42.5 + breathe, 13, 3.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-7.5, -43 + breathe);
+    ctx.lineTo(-4, -52 + breathe);
+    ctx.lineTo(5, -51 + breathe);
+    ctx.lineTo(7.5, -43 + breathe);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Arms & hands holding an open book in front of him
+    const bookY = -20 + breathe;
+    ctx.fillStyle = '#2b2442';
+    ctx.fillRect(-12, bookY - 3, 5, 7);
+    ctx.fillRect(7, bookY - 3, 5, 7);
+
+    // Leather book cover
+    ctx.fillStyle = '#6b3e26';
+    ctx.strokeStyle = '#d9a441';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-10, bookY - 5, 20, 11, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Open cream pages with subtle ink lines
+    ctx.fillStyle = '#fff5dc';
+    ctx.fillRect(-8.5, bookY - 4, 8, 8.5);
+    ctx.fillRect(0.5, bookY - 4, 8, 8.5);
+    ctx.fillStyle = '#8a7965';
+    ctx.fillRect(-7, bookY - 2, 5, 1);
+    ctx.fillRect(-7, bookY + 0.5, 4.5, 1);
+    ctx.fillRect(2, bookY - 2, 5, 1);
+    ctx.fillRect(2, bookY + 0.5, 4, 1);
+
+    /* sage-page-turn */
+    if (this._dlgActive) {
+      const cycle = (t * 1.45) % 1.35;
+      if (cycle < 0.85) {
+        const u = cycle / 0.85;
+        const eased = 0.5 - 0.5 * Math.cos(u * Math.PI);
+        const edgeX = Math.cos(eased * Math.PI) * 8;
+        const liftY = Math.sin(eased * Math.PI) * 3.4;
+
+        // Subtle shadow cast by the turning page
+        ctx.fillStyle = 'rgba(70, 50, 30, 0.18)';
+        ctx.fillRect(Math.min(0, edgeX), bookY - 3.5, Math.abs(edgeX), 8);
+
+        // Turning cream page arching from right to left across the spine
+        ctx.fillStyle = '#fffdf4';
+        ctx.strokeStyle = '#cbb894';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, bookY - 4);
+        ctx.quadraticCurveTo(edgeX * 0.5, bookY - 4 - liftY, edgeX, bookY - 4 - liftY * 0.45);
+        ctx.lineTo(edgeX, bookY + 4.5 - liftY * 0.45);
+        ctx.quadraticCurveTo(edgeX * 0.5, bookY + 4.5 - liftY, 0, bookY + 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Foreshortened ink line on the flipping sheet
+        if (Math.abs(edgeX) > 2.4) {
+          ctx.strokeStyle = 'rgba(138, 121, 101, 0.65)';
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(edgeX * 0.2, bookY - 1.2 - liftY * 0.6);
+          ctx.lineTo(edgeX * 0.78, bookY - 1.2 - liftY * 0.55);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Hands gripping the book edges
+    ctx.fillStyle = '#f2c79d';
+    ctx.beginPath();
+    ctx.arc(-9.5, bookY + 1, 2.5, 0, Math.PI * 2);
+    ctx.arc(9.5, bookY + 1, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cooldown badge above head when recharging
+    if (this.cooldown > 0) {
+      const secs = Math.ceil(this.cooldown);
+      ctx.fillStyle = 'rgba(10, 8, 28, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(-20, -70, 40, 16, 6);
+      ctx.fill();
+      ctx.fillStyle = '#ffd54a';
+      ctx.font = '800 10px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${secs}s`, 0, -58);
+    }
+
+    // Interact prompt when player approaches
+    if (this.isPlayerNear()) {
+      const label = this.cooldown > 0
+        ? `${g.promptKey()} ${sage.name} (${Math.ceil(this.cooldown)}s)`
+        : `${g.promptKey()} ${sage.name}: Free Recipe`;
+      g.queueLabel(ctx, label, sage.x, sage.y - (this.cooldown > 0 ? 80 : 62));
+    }
+
+    ctx.restore();
+  };
+})();
