@@ -24,6 +24,8 @@ class Game {
     this.ch11 = new Chapter11Manager(this);
     this.ch12 = new Chapter12Manager(this);
     this.ch13 = new Chapter13Manager(this);
+    this.ch14 = new Chapter14Manager(this);
+    this.ch15 = new Chapter15Manager(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -181,6 +183,10 @@ class Game {
         ch12TutDone: this.ch12 ? this.ch12.tutDone : false,
         ch13TutStep: this.ch13 ? this.ch13.tutStep : 0,
         ch13TutDone: this.ch13 ? this.ch13.tutDone : false,
+        ch14TutStep: this.ch14 ? this.ch14.tutStep : 0,
+        ch14TutDone: this.ch14 ? this.ch14.tutDone : false,
+        ch15TutStep: this.ch15 ? this.ch15.tutStep : 0,
+        ch15TutDone: this.ch15 ? this.ch15.tutDone : false,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -253,6 +259,16 @@ class Game {
       if (this.clearedLevels.includes('level32') && !this.unlockedLevels.includes('level33')) this.unlockedLevels.push('level33');
       if (this.clearedLevels.includes('level37') && !this.unlockedLevels.includes('level38')) this.unlockedLevels.push('level38');
       if (this.clearedLevels.includes('level42') && !this.unlockedLevels.includes('level43')) this.unlockedLevels.push('level43');
+      if (this.clearedLevels.includes('level47') && !this.unlockedLevels.includes('level48')) this.unlockedLevels.push('level48');
+      if (this.clearedLevels.includes('level52') && !this.unlockedLevels.includes('level53')) this.unlockedLevels.push('level53');
+      if (this.ch15 && typeof data.ch15TutStep === 'number') {
+        this.ch15.tutStep = data.ch15TutStep;
+        this.ch15.tutDone = !!data.ch15TutDone;
+      }
+      if (this.ch14 && typeof data.ch14TutStep === 'number') {
+        this.ch14.tutStep = data.ch14TutStep;
+        this.ch14.tutDone = !!data.ch14TutDone;
+      }
       if (this.ch13 && typeof data.ch13TutStep === 'number') {
         this.ch13.tutStep = data.ch13TutStep;
         this.ch13.tutDone = !!data.ch13TutDone;
@@ -541,6 +557,14 @@ class Game {
     else if (potionId === 'pendulumTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; if (this.ch3) this.ch3.timeDilation = 18; msg = 'Pendulum Tonic: Full Restore & 18s Time Slow!'; }
     else if (potionId === 'mainspringDraft') { this.player.buffs.speed = 60; this.player.buffs.featherfall = 60; this.player.invuln = 15; msg = 'Mainspring Draft: Speed, Glide & 15s Cloak!'; }
     else if (potionId === 'horologiumElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 40; if (this.ch11) this.ch11.overdriveTimer = 60; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Horologium Elixir: Full Restore & Overdrive!'; }
+    else if (potionId === 'obsidianBrew') { this.player.buffs.firePower = 75; this.player.shieldActive = true; msg = 'Obsidian Brew: +Spell Power (75s) & Shield!'; }
+    else if (potionId === 'plasmaTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 20; msg = 'Plasma Tonic: Full Restore & 20s Cloak!'; }
+    else if (potionId === 'calderaDraft') { this.player.buffs.speed = 65; this.player.buffs.featherfall = 65; if (this.ch3) this.ch3.timeDilation = 20; msg = 'Caldera Draft: Speed, Glide & 20s Time Slow!'; }
+    else if (potionId === 'calderaThroneElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 45; if (this.ch11) this.ch11.overdriveTimer = 60; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Caldera Throne Elixir: Full Restore & Overdrive!'; }
+    else if (potionId === 'starlightBrew') { this.player.buffs.firePower = 85; this.player.shieldActive = true; msg = 'Starlight Brew: +Spell Power (85s) & Shield!'; }
+    else if (potionId === 'nebulonTonic') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 25; msg = 'Nebulon Tonic: Full Restore & 25s Cloak!'; }
+    else if (potionId === 'celestialDraft') { this.player.buffs.speed = 75; this.player.buffs.featherfall = 75; if (this.ch3) this.ch3.timeDilation = 25; msg = 'Celestial Draft: Speed, Glide & 25s Time Slow!'; }
+    else if (potionId === 'astralApexElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 50; if (this.ch11) this.ch11.overdriveTimer = 75; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Astral Apex Elixir: Full Restore & Overdrive!'; }
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -1682,7 +1706,11 @@ class Game {
     const ch12Btn = document.getElementById('btn-victory-ch12');
     if (ch12Btn) ch12Btn.hidden = !this.unlockedLevels.includes('level38') || this.level.chapter >= 12;
     const ch13Btn = document.getElementById('btn-victory-ch13');
-    if (ch13Btn) ch13Btn.hidden = !this.unlockedLevels.includes('level43') || this.level.chapter === 13;
+    if (ch13Btn) ch13Btn.hidden = !this.unlockedLevels.includes('level43') || this.level.chapter >= 13;
+    const ch14Btn = document.getElementById('btn-victory-ch14');
+    if (ch14Btn) ch14Btn.hidden = !this.unlockedLevels.includes('level48') || this.level.chapter >= 14;
+    const ch15Btn = document.getElementById('btn-victory-ch15');
+    if (ch15Btn) ch15Btn.hidden = !this.unlockedLevels.includes('level53') || this.level.chapter === 15;
     document.getElementById('victory-overlay').classList.add('active');
     this.saveProgress();
   }
@@ -1833,6 +1861,8 @@ class Game {
     if (this.ch11) this.ch11.update(dtBase);
     if (this.ch12) this.ch12.update(dtBase);
     if (this.ch13) this.ch13.update(dtBase);
+    if (this.ch14) this.ch14.update(dtBase);
+    if (this.ch15) this.ch15.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2423,6 +2453,18 @@ class Game {
       sky.addColorStop(0, '#070a14');
       sky.addColorStop(0.55, '#122622');
       sky.addColorStop(1, '#1f1636');
+    } else if (zone === 'astralzenith') {
+      sky.addColorStop(0, '#04061a');
+      sky.addColorStop(0.55, '#121d4f');
+      sky.addColorStop(1, '#26174d');
+    } else if (zone === 'prismvault') {
+      sky.addColorStop(0, '#070821');
+      sky.addColorStop(0.5, '#1f1654');
+      sky.addColorStop(1, '#361a4a');
+    } else if (zone === 'astralapex') {
+      sky.addColorStop(0, '#030514');
+      sky.addColorStop(0.5, '#142652');
+      sky.addColorStop(1, '#3b2447');
     } else if (zone === 'caldera') {
       sky.addColorStop(0, '#12060c');
       sky.addColorStop(0.55, '#2e1018');
@@ -2887,6 +2929,8 @@ class Game {
     if (this.ch11) this.ch11.drawWorldObjects(ctx, t);
     if (this.ch12) this.ch12.drawWorldObjects(ctx, t);
     if (this.ch13) this.ch13.drawWorldObjects(ctx, t);
+    if (this.ch14) this.ch14.drawWorldObjects(ctx, t);
+    if (this.ch15) this.ch15.drawWorldObjects(ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
@@ -3067,6 +3111,8 @@ class Game {
     if (this.ch11) this.ch11.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch12) this.ch12.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch13) this.ch13.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch14) this.ch14.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch15) this.ch15.drawTutorialWorld(ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
@@ -3188,7 +3234,7 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); if (this.ch4) this.ch4.skipTutorial(); if (this.ch5) this.ch5.skipTutorial(); if (this.ch6) this.ch6.skipTutorial(); if (this.ch7) this.ch7.skipTutorial(); if (this.ch8) this.ch8.skipTutorial(); if (this.ch9) this.ch9.skipTutorial(); if (this.ch10) this.ch10.skipTutorial(); if (this.ch11) this.ch11.skipTutorial(); if (this.ch12) this.ch12.skipTutorial(); if (this.ch13) this.ch13.skipTutorial(); });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); if (this.ch4) this.ch4.skipTutorial(); if (this.ch5) this.ch5.skipTutorial(); if (this.ch6) this.ch6.skipTutorial(); if (this.ch7) this.ch7.skipTutorial(); if (this.ch8) this.ch8.skipTutorial(); if (this.ch9) this.ch9.skipTutorial(); if (this.ch10) this.ch10.skipTutorial(); if (this.ch11) this.ch11.skipTutorial(); if (this.ch12) this.ch12.skipTutorial(); if (this.ch13) this.ch13.skipTutorial(); if (this.ch14) this.ch14.skipTutorial(); if (this.ch15) this.ch15.skipTutorial(); });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
 
@@ -3217,6 +3263,10 @@ class Game {
     if (ch12BtnEv) ch12BtnEv.addEventListener('click', () => this.travelToLevel('level38'));
     const ch13BtnEv = document.getElementById('btn-victory-ch13');
     if (ch13BtnEv) ch13BtnEv.addEventListener('click', () => this.travelToLevel('level43'));
+    const ch14BtnEv = document.getElementById('btn-victory-ch14');
+    if (ch14BtnEv) ch14BtnEv.addEventListener('click', () => this.travelToLevel('level48'));
+    const ch15BtnEv = document.getElementById('btn-victory-ch15');
+    if (ch15BtnEv) ch15BtnEv.addEventListener('click', () => this.travelToLevel('level53'));
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
       this.mode = 'playing';

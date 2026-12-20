@@ -301,6 +301,23 @@ class Chapter11Manager {
           g.player.hp = g.player.maxHp;
           g.player.shieldActive = true;
           g.player.invuln = Math.max(g.player.invuln, 20);
+        } else if (rp.offer === 'zenithCrown') {
+          g.player.hp = g.player.maxHp;
+          g.player.mana = g.player.maxMana;
+          g.player.shieldActive = true;
+          g.player.invuln = Math.max(g.player.invuln, 25);
+          g.player.buffs.firePower = Math.max(g.player.buffs.firePower, 90);
+          if (g.ch3) g.ch3.timeDilation = Math.max(g.ch3.timeDilation, 25);
+          this.overdriveTimer = 75;
+          if (g.ch2) g.ch2.strikeCooldown = 0;
+        } else if (rp.offer === 'calderaHeart') {
+          g.player.hp = g.player.maxHp;
+          g.player.mana = g.player.maxMana;
+          g.player.shieldActive = true;
+          g.player.invuln = Math.max(g.player.invuln, 15);
+          g.player.buffs.firePower = Math.max(g.player.buffs.firePower, 75);
+          this.overdriveTimer = 60;
+          if (g.ch2) g.ch2.strikeCooldown = 0;
         } else if (rp.offer === 'chronoCore') {
           g.player.hp = g.player.maxHp;
           g.player.mana = g.player.maxMana;
