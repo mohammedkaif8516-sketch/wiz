@@ -13,6 +13,13 @@ class Game {
     this.tutorial = new InteractiveTutorial(this);
     this.ch2 = new Chapter2Manager(this);
     this.ch3 = new Chapter3Manager(this);
+    this.ch4 = new Chapter4Manager(this);
+    this.ch5 = new Chapter5Manager(this);
+    this.ch6 = new Chapter6Manager(this);
+    this.ch7 = new Chapter7Manager(this);
+    this.ch8 = new Chapter8Manager(this);
+    this.ch9 = new Chapter9Manager(this);
+    this.ch10 = new Chapter10Manager(this);
 
     this.viewW = window.innerWidth;
     this.viewH = window.innerHeight;
@@ -150,6 +157,20 @@ class Game {
         ch2TutDone: this.ch2 ? this.ch2.tutDone : false,
         ch3TutStep: this.ch3 ? this.ch3.tutStep : 0,
         ch3TutDone: this.ch3 ? this.ch3.tutDone : false,
+        ch4TutStep: this.ch4 ? this.ch4.tutStep : 0,
+        ch4TutDone: this.ch4 ? this.ch4.tutDone : false,
+        ch5TutStep: this.ch5 ? this.ch5.tutStep : 0,
+        ch5TutDone: this.ch5 ? this.ch5.tutDone : false,
+        ch6TutStep: this.ch6 ? this.ch6.tutStep : 0,
+        ch6TutDone: this.ch6 ? this.ch6.tutDone : false,
+        ch7TutStep: this.ch7 ? this.ch7.tutStep : 0,
+        ch7TutDone: this.ch7 ? this.ch7.tutDone : false,
+        ch8TutStep: this.ch8 ? this.ch8.tutStep : 0,
+        ch8TutDone: this.ch8 ? this.ch8.tutDone : false,
+        ch9TutStep: this.ch9 ? this.ch9.tutStep : 0,
+        ch9TutDone: this.ch9 ? this.ch9.tutDone : false,
+        ch10TutStep: this.ch10 ? this.ch10.tutStep : 0,
+        ch10TutDone: this.ch10 ? this.ch10.tutDone : false,
         visualTutStep: this.visualTutStep,
         tutorialSeen: this.tutorialSeen,
         openerStep: this.openerStep
@@ -212,6 +233,41 @@ class Game {
       if (Array.isArray(data.clearedLevels)) this.clearedLevels = Array.from(new Set(data.clearedLevels));
       if (this.clearedLevels.includes('level5') && !this.unlockedLevels.includes('level6')) this.unlockedLevels.push('level6');
       if (this.clearedLevels.includes('level8') && !this.unlockedLevels.includes('level9')) this.unlockedLevels.push('level9');
+      if (this.clearedLevels.includes('level11') && !this.unlockedLevels.includes('level12')) this.unlockedLevels.push('level12');
+      if (this.clearedLevels.includes('level14') && !this.unlockedLevels.includes('level15')) this.unlockedLevels.push('level15');
+      if (this.clearedLevels.includes('level17') && !this.unlockedLevels.includes('level18')) this.unlockedLevels.push('level18');
+      if (this.clearedLevels.includes('level20') && !this.unlockedLevels.includes('level21')) this.unlockedLevels.push('level21');
+      if (this.clearedLevels.includes('level23') && !this.unlockedLevels.includes('level24')) this.unlockedLevels.push('level24');
+      if (this.clearedLevels.includes('level26') && !this.unlockedLevels.includes('level27')) this.unlockedLevels.push('level27');
+      if (this.clearedLevels.includes('level29') && !this.unlockedLevels.includes('level30')) this.unlockedLevels.push('level30');
+      if (this.ch10 && typeof data.ch10TutStep === 'number') {
+        this.ch10.tutStep = data.ch10TutStep;
+        this.ch10.tutDone = !!data.ch10TutDone;
+      }
+      if (this.ch9 && typeof data.ch9TutStep === 'number') {
+        this.ch9.tutStep = data.ch9TutStep;
+        this.ch9.tutDone = !!data.ch9TutDone;
+      }
+      if (this.ch8 && typeof data.ch8TutStep === 'number') {
+        this.ch8.tutStep = data.ch8TutStep;
+        this.ch8.tutDone = !!data.ch8TutDone;
+      }
+      if (this.ch7 && typeof data.ch7TutStep === 'number') {
+        this.ch7.tutStep = data.ch7TutStep;
+        this.ch7.tutDone = !!data.ch7TutDone;
+      }
+      if (this.ch6 && typeof data.ch6TutStep === 'number') {
+        this.ch6.tutStep = data.ch6TutStep;
+        this.ch6.tutDone = !!data.ch6TutDone;
+      }
+      if (this.ch5 && typeof data.ch5TutStep === 'number') {
+        this.ch5.tutStep = data.ch5TutStep;
+        this.ch5.tutDone = !!data.ch5TutDone;
+      }
+      if (this.ch4 && typeof data.ch4TutStep === 'number') {
+        this.ch4.tutStep = data.ch4TutStep;
+        this.ch4.tutDone = !!data.ch4TutDone;
+      }
       if (this.ch3 && typeof data.ch3TutStep === 'number') {
         this.ch3.tutStep = data.ch3TutStep;
         this.ch3.tutDone = !!data.ch3TutDone;
@@ -419,6 +475,34 @@ class Game {
     else if (potionId === 'chronoTonic') { if (this.ch3) this.ch3.timeDilation = 12; msg = 'Chrono Tonic: Time Slowed (12s)!'; }
     else if (potionId === 'mirageDraught') { this.player.invuln = 8; this.player.buffs.speed = 25; msg = 'Mirage Draught: Phase Cloak & Speed!'; }
     else if (potionId === 'primordialNectar') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 15; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Primordial Nectar: Full Restore & Strike Ready!'; }
+    else if (potionId === 'forgeTonic') { this.player.buffs.firePower = 35; this.player.shieldActive = true; msg = 'Forge Tonic: +Spell Power & Frost Shield!'; }
+    else if (potionId === 'nebulaNectar') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 30; this.player.buffs.glow = 30; msg = 'Nebula Nectar: Full Mana, Speed & Glow!'; }
+    else if (potionId === 'aetherDraft') { this.player.buffs.featherfall = 35; this.player.buffs.stormJump = 35; msg = 'Aether Draft: Featherfall & Storm Jump!'; }
+    else if (potionId === 'zenithElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 15; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Zenith Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'dreamTonic') { this.player.mana = this.player.maxMana; this.player.invuln = 10; msg = 'Dream Tonic: Full Mana & 10s Dream Cloak!'; }
+    else if (potionId === 'prismBrew') { this.player.buffs.firePower = 40; this.player.shieldActive = true; msg = 'Prism Brew: +Spell Power (40s) & Shield!'; }
+    else if (potionId === 'voidDraft') { this.player.buffs.speed = 30; this.player.buffs.stormJump = 30; this.player.buffs.featherfall = 30; msg = 'Void Draft: Speed, Jump & Glide!'; }
+    else if (potionId === 'nexusElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 18; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Nexus Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'horizonBrew') { this.player.mana = this.player.maxMana; this.player.invuln = 12; msg = 'Horizon Brew: Full Mana & 12s Event Cloak!'; }
+    else if (potionId === 'solarElixir') { this.player.buffs.firePower = 45; this.player.buffs.speed = 35; msg = 'Solar Elixir: +Spell Power & Speed!'; }
+    else if (potionId === 'quasarDraught') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4); this.player.shieldActive = true; if (this.ch3) this.ch3.timeDilation = 10; msg = 'Quasar Draught: +4 Hearts, Shield & Time Slow!'; }
+    else if (potionId === 'infinityNectar') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 20; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Infinity Nectar: Full Restore & Strike Ready!'; }
+    else if (potionId === 'borealBrew') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 4); this.player.shieldActive = true; msg = 'Boreal Brew: +4 Hearts & Frost Shield!'; }
+    else if (potionId === 'auroraTonic') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 35; this.player.buffs.featherfall = 35; msg = 'Aurora Tonic: Full Mana, Speed & Glide!'; }
+    else if (potionId === 'rimeDraft') { this.player.buffs.firePower = 45; if (this.ch3) this.ch3.timeDilation = 12; msg = 'Rime Draft: +Spell Power & 12s Time Slow!'; }
+    else if (potionId === 'zeroElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 20; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Absolute Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'duneBrew') { this.player.buffs.speed = 40; this.player.buffs.stormJump = 40; msg = 'Dune Brew: 40s Speed & Storm Jump!'; }
+    else if (potionId === 'scarabTonic') { this.player.buffs.firePower = 50; this.player.shieldActive = true; msg = 'Scarab Tonic: +Spell Power (50s) & Shield!'; }
+    else if (potionId === 'oasisDraft') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 5); this.player.mana = this.player.maxMana; msg = 'Oasis Draft: +5 Hearts & Full Mana!'; }
+    else if (potionId === 'pharaohElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 22; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Pharaoh Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'voltBrew') { this.player.mana = this.player.maxMana; this.player.buffs.firePower = 50; msg = 'Volt Brew: Full Mana & +Spell Power (50s)!'; }
+    else if (potionId === 'cycloneTonic') { this.player.buffs.speed = 45; this.player.buffs.featherfall = 45; this.player.buffs.stormJump = 45; msg = 'Cyclone Tonic: Speed, Glide & Storm Jump!'; }
+    else if (potionId === 'tempestDraft') { this.player.hp = Math.min(this.player.maxHp, this.player.hp + 5); this.player.shieldActive = true; msg = 'Tempest Draft: +5 Hearts & Frost Shield!'; }
+    else if (potionId === 'sovereignElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 24; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Sovereign Elixir: Full Restore & Strike Ready!'; }
+    else if (potionId === 'dawnBrew') { this.player.hp = this.player.maxHp; this.player.buffs.firePower = 55; msg = 'Dawn Brew: Full HP & +Spell Power (55s)!'; }
+    else if (potionId === 'tapestryTonic') { this.player.mana = this.player.maxMana; this.player.buffs.speed = 50; this.player.buffs.featherfall = 50; msg = 'Tapestry Tonic: Full Mana, Speed & Glide!'; }
+    else if (potionId === 'radianceDraft') { this.player.shieldActive = true; if (this.ch3) this.ch3.timeDilation = 15; msg = 'Radiance Draft: Frost Shield & 15s Time Slow!'; }
+    else if (potionId === 'genesisElixir') { this.player.hp = this.player.maxHp; this.player.mana = this.player.maxMana; this.player.invuln = 30; if (this.ch2) this.ch2.strikeCooldown = 0; msg = 'Genesis Elixir: Full Restore & Strike Ready!'; }
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
@@ -1540,7 +1624,21 @@ class Game {
     const ch2Btn = document.getElementById('btn-victory-ch2');
     if (ch2Btn) ch2Btn.hidden = !this.unlockedLevels.includes('level6') || this.level.chapter >= 2;
     const ch3Btn = document.getElementById('btn-victory-ch3');
-    if (ch3Btn) ch3Btn.hidden = !this.unlockedLevels.includes('level9') || this.level.chapter === 3;
+    if (ch3Btn) ch3Btn.hidden = !this.unlockedLevels.includes('level9') || this.level.chapter >= 3;
+    const ch4Btn = document.getElementById('btn-victory-ch4');
+    if (ch4Btn) ch4Btn.hidden = !this.unlockedLevels.includes('level12') || this.level.chapter >= 4;
+    const ch5Btn = document.getElementById('btn-victory-ch5');
+    if (ch5Btn) ch5Btn.hidden = !this.unlockedLevels.includes('level15') || this.level.chapter >= 5;
+    const ch6Btn = document.getElementById('btn-victory-ch6');
+    if (ch6Btn) ch6Btn.hidden = !this.unlockedLevels.includes('level18') || this.level.chapter >= 6;
+    const ch7Btn = document.getElementById('btn-victory-ch7');
+    if (ch7Btn) ch7Btn.hidden = !this.unlockedLevels.includes('level21') || this.level.chapter >= 7;
+    const ch8Btn = document.getElementById('btn-victory-ch8');
+    if (ch8Btn) ch8Btn.hidden = !this.unlockedLevels.includes('level24') || this.level.chapter >= 8;
+    const ch9Btn = document.getElementById('btn-victory-ch9');
+    if (ch9Btn) ch9Btn.hidden = !this.unlockedLevels.includes('level27') || this.level.chapter >= 9;
+    const ch10Btn = document.getElementById('btn-victory-ch10');
+    if (ch10Btn) ch10Btn.hidden = !this.unlockedLevels.includes('level30') || this.level.chapter === 10;
     document.getElementById('victory-overlay').classList.add('active');
     this.saveProgress();
   }
@@ -1677,6 +1775,13 @@ class Game {
     if (this.tutorial) this.tutorial.update(dtBase);
     if (this.ch2) this.ch2.update(dtBase);
     if (this.ch3) this.ch3.update(dtBase);
+    if (this.ch4) this.ch4.update(dtBase);
+    if (this.ch5) this.ch5.update(dtBase);
+    if (this.ch6) this.ch6.update(dtBase);
+    if (this.ch7) this.ch7.update(dtBase);
+    if (this.ch8) this.ch8.update(dtBase);
+    if (this.ch9) this.ch9.update(dtBase);
+    if (this.ch10) this.ch10.update(dtBase);
 
     if (this.mode === 'dialogue' && this.dialogue.active) {
       this.renderDialoguePortrait();
@@ -2283,6 +2388,90 @@ class Game {
       sky.addColorStop(0, '#120d26');
       sky.addColorStop(0.55, '#2b204d');
       sky.addColorStop(1, '#3d2c3b');
+    } else if (zone === 'forge') {
+      sky.addColorStop(0, '#12080a');
+      sky.addColorStop(0.55, '#331712');
+      sky.addColorStop(1, '#1d102b');
+    } else if (zone === 'nebula') {
+      sky.addColorStop(0, '#0a051f');
+      sky.addColorStop(0.5, '#2b124c');
+      sky.addColorStop(1, '#102b47');
+    } else if (zone === 'cradle') {
+      sky.addColorStop(0, '#12081c');
+      sky.addColorStop(0.55, '#3b1936');
+      sky.addColorStop(1, '#2b2442');
+    } else if (zone === 'tapestry') {
+      sky.addColorStop(0, '#0a0821');
+      sky.addColorStop(0.5, '#261c52');
+      sky.addColorStop(1, '#362736');
+    } else if (zone === 'crown') {
+      sky.addColorStop(0, '#0b0a24');
+      sky.addColorStop(0.5, '#242954');
+      sky.addColorStop(1, '#3b2438');
+    } else if (zone === 'shoals') {
+      sky.addColorStop(0, '#050a18');
+      sky.addColorStop(0.55, '#112645');
+      sky.addColorStop(1, '#1a1f42');
+    } else if (zone === 'maelstrom') {
+      sky.addColorStop(0, '#07081a');
+      sky.addColorStop(0.5, '#1b1647');
+      sky.addColorStop(1, '#0d2b40');
+    } else if (zone === 'hurricane') {
+      sky.addColorStop(0, '#060717');
+      sky.addColorStop(0.5, '#18244a');
+      sky.addColorStop(1, '#29223d');
+    } else if (zone === 'dunes') {
+      sky.addColorStop(0, '#0d081c');
+      sky.addColorStop(0.55, '#2b1b36');
+      sky.addColorStop(1, '#3d2817');
+    } else if (zone === 'temple') {
+      sky.addColorStop(0, '#120a1f');
+      sky.addColorStop(0.5, '#332026');
+      sky.addColorStop(1, '#1a2e38');
+    } else if (zone === 'pharaoh') {
+      sky.addColorStop(0, '#0c071a');
+      sky.addColorStop(0.5, '#302216');
+      sky.addColorStop(1, '#18333b');
+    } else if (zone === 'boreal') {
+      sky.addColorStop(0, '#040c1a');
+      sky.addColorStop(0.55, '#0b2b3c');
+      sky.addColorStop(1, '#103b38');
+    } else if (zone === 'fjord') {
+      sky.addColorStop(0, '#070b21');
+      sky.addColorStop(0.5, '#13284a');
+      sky.addColorStop(1, '#1a2442');
+    } else if (zone === 'aurora') {
+      sky.addColorStop(0, '#05081a');
+      sky.addColorStop(0.5, '#0e3638');
+      sky.addColorStop(1, '#241747');
+    } else if (zone === 'horizon') {
+      sky.addColorStop(0, '#050312');
+      sky.addColorStop(0.55, '#190d38');
+      sky.addColorStop(1, '#091f38');
+    } else if (zone === 'solar') {
+      sky.addColorStop(0, '#140605');
+      sky.addColorStop(0.5, '#3b150c');
+      sky.addColorStop(1, '#261029');
+    } else if (zone === 'singularity') {
+      sky.addColorStop(0, '#040314');
+      sky.addColorStop(0.5, '#141242');
+      sky.addColorStop(1, '#0a2b3d');
+    } else if (zone === 'veil') {
+      sky.addColorStop(0, '#0a061c');
+      sky.addColorStop(0.55, '#25154a');
+      sky.addColorStop(1, '#152d47');
+    } else if (zone === 'prism') {
+      sky.addColorStop(0, '#090b24');
+      sky.addColorStop(0.5, '#1b2754');
+      sky.addColorStop(1, '#2b1b4a');
+    } else if (zone === 'nexus') {
+      sky.addColorStop(0, '#060c1a');
+      sky.addColorStop(0.5, '#123836');
+      sky.addColorStop(1, '#241845');
+    } else if (zone === 'zenith') {
+      sky.addColorStop(0, '#0d0724');
+      sky.addColorStop(0.5, '#291c59');
+      sky.addColorStop(1, '#3b2b1d');
     } else if (zone === 'primordial') {
       sky.addColorStop(0, '#06051c');
       sky.addColorStop(0.5, '#19144f');
@@ -2601,6 +2790,13 @@ class Game {
 
     if (this.ch2) this.ch2.drawWorldObjects(ctx, t);
     if (this.ch3) this.ch3.drawWorldObjects(ctx, t);
+    if (this.ch4) this.ch4.drawWorldObjects(ctx, t);
+    if (this.ch5) this.ch5.drawWorldObjects(ctx, t);
+    if (this.ch6) this.ch6.drawWorldObjects(ctx, t);
+    if (this.ch7) this.ch7.drawWorldObjects(ctx, t);
+    if (this.ch8) this.ch8.drawWorldObjects(ctx, t);
+    if (this.ch9) this.ch9.drawWorldObjects(ctx, t);
+    if (this.ch10) this.ch10.drawWorldObjects(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
 
@@ -2770,6 +2966,13 @@ class Game {
     if (this.tutorial) this.tutorial.drawWorld(ctx, camX, camY, w, h, t);
     if (this.ch2) this.ch2.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch3) this.ch3.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch4) this.ch4.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch5) this.ch5.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch6) this.ch6.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch7) this.ch7.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch8) this.ch8.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch9) this.ch9.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (this.ch10) this.ch10.drawTutorialWorld(ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
@@ -2891,7 +3094,7 @@ class Game {
     });
     document.getElementById('btn-close-map').addEventListener('click', () => this.closeMapModal());
     const skipTut = document.getElementById('btn-skip-tut');
-    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); });
+    if (skipTut) skipTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.skip(); if (this.ch2) this.ch2.skipTutorial(); if (this.ch3) this.ch3.skipTutorial(); if (this.ch4) this.ch4.skipTutorial(); if (this.ch5) this.ch5.skipTutorial(); if (this.ch6) this.ch6.skipTutorial(); if (this.ch7) this.ch7.skipTutorial(); if (this.ch8) this.ch8.skipTutorial(); if (this.ch9) this.ch9.skipTutorial(); if (this.ch10) this.ch10.skipTutorial(); });
     const replayTut = document.getElementById('btn-replay-tut');
     if (replayTut) replayTut.addEventListener('click', () => { if (this.tutorial) this.tutorial.reset(); this.togglePause(); });
 
@@ -2900,6 +3103,20 @@ class Game {
     if (ch2BtnEv) ch2BtnEv.addEventListener('click', () => this.travelToLevel('level6'));
     const ch3BtnEv = document.getElementById('btn-victory-ch3');
     if (ch3BtnEv) ch3BtnEv.addEventListener('click', () => this.travelToLevel('level9'));
+    const ch4BtnEv = document.getElementById('btn-victory-ch4');
+    if (ch4BtnEv) ch4BtnEv.addEventListener('click', () => this.travelToLevel('level12'));
+    const ch5BtnEv = document.getElementById('btn-victory-ch5');
+    if (ch5BtnEv) ch5BtnEv.addEventListener('click', () => this.travelToLevel('level15'));
+    const ch6BtnEv = document.getElementById('btn-victory-ch6');
+    if (ch6BtnEv) ch6BtnEv.addEventListener('click', () => this.travelToLevel('level18'));
+    const ch7BtnEv = document.getElementById('btn-victory-ch7');
+    if (ch7BtnEv) ch7BtnEv.addEventListener('click', () => this.travelToLevel('level21'));
+    const ch8BtnEv = document.getElementById('btn-victory-ch8');
+    if (ch8BtnEv) ch8BtnEv.addEventListener('click', () => this.travelToLevel('level24'));
+    const ch9BtnEv = document.getElementById('btn-victory-ch9');
+    if (ch9BtnEv) ch9BtnEv.addEventListener('click', () => this.travelToLevel('level27'));
+    const ch10BtnEv = document.getElementById('btn-victory-ch10');
+    if (ch10BtnEv) ch10BtnEv.addEventListener('click', () => this.travelToLevel('level30'));
     document.getElementById('btn-victory-continue').addEventListener('click', () => {
       document.getElementById('victory-overlay').classList.remove('active');
       this.mode = 'playing';
