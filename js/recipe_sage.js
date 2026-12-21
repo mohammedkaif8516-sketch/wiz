@@ -25,7 +25,7 @@ class RecipeSageManager {
   constructor(game) {
     this.game = game;
     this.cooldown = 0;
-    this.cooldownMax = 50;
+    this.cooldownMax = 90;
     /* direct-sage-input */
     window.addEventListener('keydown', (e) => {
       if ((e.code === 'KeyE' || e.key === 'e' || e.key === 'E') && this.isPlayerNear()) {
@@ -185,7 +185,7 @@ class RecipeSageManager {
     if (this.isPlayerNear()) {
       const label = this.cooldown > 0
         ? `${g.promptKey()} ${sage.name} (${Math.ceil(this.cooldown)}s)`
-        : `${g.promptKey()} ${sage.name}: Free Recipe`;
+        : `${g.promptKey()} ${sage.name}: Free Herbs`;
       g.queueLabel(ctx, label, sage.x, sage.y - (this.cooldown > 0 ? 74 : 58));
     }
 
@@ -533,7 +533,7 @@ class RecipeSageManager {
     if (this.isPlayerNear()) {
       const label = this.cooldown > 0
         ? `${g.promptKey()} ${sage.name} (${Math.ceil(this.cooldown)}s)`
-        : `${g.promptKey()} ${sage.name}: Free Recipe`;
+        : `${g.promptKey()} ${sage.name}: Free Herbs`;
       g.queueLabel(ctx, label, sage.x, sage.y - (this.cooldown > 0 ? 80 : 62));
     }
 
@@ -773,10 +773,147 @@ class RecipeSageManager {
     if (this.isPlayerNear()) {
       const label = this.cooldown > 0
         ? `${g.promptKey()} ${sage.name} (${Math.ceil(this.cooldown)}s)`
-        : `${g.promptKey()} ${sage.name}: Free Recipe`;
+        : `${g.promptKey()} ${sage.name}: Free Herbs`;
       g.queueLabel(ctx, label, sage.x, sage.y - (this.cooldown > 0 ? 96 : 76));
     }
 
     ctx.restore();
+  };
+})();
+
+/* sage-herb-gifter */
+(function upgradeRecipeSageToHerbGifter() {
+  if (typeof RecipeSageManager === 'undefined') return;
+
+  const HERB_COOLDOWN_SEC = 90;
+  const BASE_HERBS = ['glowmoss', 'moonDew', 'fireBlossom', 'frostPetal', 'stormFeather'];
+  const CHAPTER_HERBS = {
+    1:  ['glowmoss', 'moonDew', 'fireBlossom', 'frostPetal', 'stormFeather'],
+    2:  ['emberCore', 'starShard', 'venomGland'],
+    3:  ['abyssPearl', 'chronoSand', 'riftLotus'],
+    4:  ['starMetal', 'nebulaPollen', 'aetherDew'],
+    5:  ['dreamPetal', 'prismShard', 'heartSap'],
+    6:  ['singularityDust', 'solarEmber', 'cosmicTear'],
+    7:  ['borealShard', 'frostLotus', 'auroraEssence'],
+    8:  ['sunstoneShard', 'oasisLotus', 'pharaohAmber'],
+    9:  ['stormglass', 'thunderRoot', 'cyclonePearl'],
+    10: ['dawnPetal', 'starlightThread', 'genesisSeed'],
+    11: ['eclipseShard', 'shadowVelvet', 'coronaAsh'],
+    12: ['verdantSap', 'thornAmber', 'bloomHeart'],
+    13: ['brassGear', 'aetherSpring', 'chronoCrystal'],
+    14: ['obsidianGlass', 'plasmaCore', 'calderaRuby'],
+    15: ['astralEssence', 'zenithCrystal', 'apexCrownDust']
+  };
+
+  function validIds(list) {
+    if (typeof INGREDIENTS === 'undefined') return [];
+    return (list || []).filter(id => !!INGREDIENTS[id]);
+  }
+
+  function pickOne(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  RecipeSageManager.prototype.pickHerbBundle = function () {
+    const g = this.game;
+    const ch = (g && g.level && g.level.chapter) || 1;
+    const chPool = validIds(CHAPTER_HERBS[ch]);
+    const basePool = validIds(BASE_HERBS);
+    const allPool = chPool.length ? Array.from(new Set([...chPool, ...basePool])) : basePool;
+    if (!allPool.length) return { total: 0, counts: {}, isSameStack: false };
+
+    // Total herbs gifted: 2, 3, or 4
+    const total = 2 + Math.floor(Math.random() * 3);
+    const counts = {};
+
+    // 30% chance of a focused same-herb stack; 70% chance of a mixed herb bundle
+    const isSameStack = Math.random() < 0.30;
+
+    if (isSameStack) {
+      const pool = (ch >= 2 && chPool.length && Math.random() < 0.65) ? chPool : allPool;
+      const chosen = pickOne(pool);
+      counts[chosen] = total;
+    } else {
+      for (let i = 0; i < total; i++) {
+        let id;
+        // 10% rare bonus roll for Dragon Scale on the last herb slot
+        if (i === total - 1 && typeof INGREDIENTS !== 'undefined' && INGREDIENTS.dragonScale && Math.random() < 0.10) {
+          id = 'dragonScale';
+        } else if (ch >= 2 && chPool.length && Math.random() < 0.60) {
+          id = pickOne(chPool);
+        } else {
+          id = pickOne(allPool);
+        }
+        counts[id] = (counts[id] || 0) + 1;
+      }
+    }
+
+    return { total, counts, isSameStack };
+  };
+
+  RecipeSageManager.prototype.tryInteract = function () {
+    const g = this.game;
+    if (this._dlgActive) {
+      if (this._advanceDlg) this._advanceDlg();
+      return true;
+    }
+    const sage = this.getCurrentSage();
+    if (!sage || g.mode !== 'playing' || !this.isPlayerNear()) return false;
+
+    this.cooldownMax = HERB_COOLDOWN_SEC;
+
+    if (this.cooldown > 0) {
+      const secs = Math.ceil(this.cooldown);
+      this.openConversation(sage, [
+        `"My herb satchel is still replenishing, young mage. Return in <strong style="color:#ffd54a;">${secs} seconds</strong> and I shall gift you another fresh bundle of herbs."`
+      ]);
+      return true;
+    }
+
+    const bundle = this.pickHerbBundle();
+    const entries = Object.entries(bundle.counts);
+    if (!entries.length) return true;
+
+    if (!g.ingredients) g.ingredients = {};
+    for (const [id, qty] of entries) {
+      g.ingredients[id] = (g.ingredients[id] || 0) + qty;
+    }
+
+    this.cooldown = HERB_COOLDOWN_SEC;
+
+    const pillHtml = entries.map(([id, qty]) => {
+      const ing = INGREDIENTS[id] || { name: id, color: '#7cf7ff' };
+      return `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;margin:3px 4px 2px 0;border-radius:999px;background:rgba(255,255,255,0.08);border:1px solid ${ing.color};color:#eef6ff;font-weight:800;font-size:12.5px;"><span style="width:8px;height:8px;border-radius:50%;background:${ing.color};display:inline-block;"></span>+${qty} ${ing.name}</span>`;
+    }).join('');
+
+    const summaryText = entries
+      .map(([id, qty]) => `+${qty} ${(INGREDIENTS[id] && INGREDIENTS[id].name) || id}`)
+      .join(', ');
+
+    if (g.audio && g.audio.playPickup) g.audio.playPickup(true);
+    if (g.addFloatingText) {
+      g.addFloatingText(sage.x, sage.y - 76, `Gifted ${bundle.total} Herbs!`, sage.color || '#7cf7ff');
+    }
+
+    // Eco-friendly 5-particle celebration burst
+    const firstIng = INGREDIENTS[entries[0][0]];
+    const burstColor = (firstIng && firstIng.color) || sage.color || '#7cf7ff';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.spawnParticle({
+        x: sage.x, y: sage.y - 34,
+        vx: Math.cos(a) * 85, vy: Math.sin(a) * 85 - 20,
+        r: 2.5, color: burstColor, life: 0.48
+      });
+    }
+
+    if (typeof g.syncUxBadges === 'function') g.syncUxBadges();
+    if (typeof g.saveProgress === 'function') g.saveProgress();
+
+    const bundleType = bundle.isSameStack ? 'a focused bundle' : 'a fresh assortment';
+    this.openConversation(sage, [
+      `"Ah, welcome traveler! I foraged ${bundleType} of <strong style="color:#ffd54a;">${bundle.total} free herbs</strong> for your potions:"<div style="margin:6px 0;">${pillHtml}</div><span style="opacity:0.82;font-size:12.5px;">Tucked into your Satchel (${summaryText}). Return in <strong style="color:#ffd54a;">90 seconds</strong> for your next harvest!</span>`
+    ]);
+    return true;
   };
 })();
