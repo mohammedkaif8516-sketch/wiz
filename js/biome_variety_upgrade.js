@@ -159,7 +159,7 @@
 
       // Reset ambient weather pool
       this.particles = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 14; i++) {
         this.particles.push({
           x: Math.random() * 1400,
           y: Math.random() * 820,
@@ -347,7 +347,7 @@
         this.lightningTimer -= dt;
         if (this.lightningTimer <= 0) {
           this.lightningTimer = 4.2 + Math.random() * 5.0;
-          this.lightningAlpha = 0.42;
+          this.lightningAlpha = 0.12;
           this.lightningX = 140 + Math.random() * 900;
         }
       }
@@ -491,11 +491,11 @@
         ctx.fill();
 
         // Distant magma falls
-        for (let i = 0; i < 4; i++) {
-          const fx = ((i * 380 - camX * 0.18) % (w + 300) + (w + 300)) % (w + 300) - 80;
+        for (let i = 0; i < 2; i++) {
+          const fx = ((i * 680 - camX * 0.18) % (w + 300) + (w + 300)) % (w + 300) - 80;
           const grad = ctx.createLinearGradient(fx, h * 0.5, fx, h);
-          grad.addColorStop(0, 'rgba(255, 110, 40, 0.55)');
-          grad.addColorStop(1, 'rgba(255, 60, 80, 0.08)');
+          grad.addColorStop(0, 'rgba(255, 110, 40, 0.14)');
+          grad.addColorStop(1, 'rgba(255, 60, 80, 0.02)');
           ctx.fillStyle = grad;
           ctx.fillRect(fx, h * 0.54, 14 + Math.sin(t * 4 + i) * 2, h * 0.46);
         }
@@ -503,7 +503,7 @@
         // Underwater caustic light shafts + sunken pillars + drifting jellyfish
         for (let i = 0; i < 5; i++) {
           const sx = ((i * 290 - camX * 0.1) % (w + 260) + (w + 260)) % (w + 260) - 60;
-          ctx.fillStyle = 'rgba(110, 235, 255, 0.06)';
+          ctx.fillStyle = 'rgba(110, 235, 255, 0.02)';
           ctx.beginPath();
           ctx.moveTo(sx, 0); ctx.lineTo(sx + 55, 0);
           ctx.lineTo(sx - 40, h); ctx.lineTo(sx - 115, h);
@@ -519,7 +519,7 @@
         for (let i = 0; i < 3; i++) {
           const jx = ((i * 420 - camX * 0.12) % (w + 200) + (w + 200)) % (w + 200) - 50;
           const jy = 140 + i * 70 + Math.sin(t * 1.4 + i) * 18;
-          ctx.fillStyle = 'rgba(130, 240, 255, 0.16)';
+          ctx.fillStyle = 'rgba(130, 240, 255, 0.07)';
           ctx.beginPath();
           ctx.arc(jx, jy, 20, Math.PI, 0);
           ctx.fill();
@@ -564,8 +564,8 @@
         const by = h * 0.30;
         const ring = ctx.createRadialGradient(bx, by, 26, bx, by, 130);
         ring.addColorStop(0, 'rgba(5, 2, 14, 0.96)');
-        ring.addColorStop(0.32, 'rgba(213, 128, 255, 0.45)');
-        ring.addColorStop(0.65, 'rgba(255, 160, 80, 0.18)');
+        ring.addColorStop(0.32, 'rgba(213, 128, 255, 0.14)');
+        ring.addColorStop(0.65, 'rgba(255, 160, 80, 0.05)');
         ring.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = ring;
         ctx.beginPath(); ctx.arc(bx, by, 130, 0, Math.PI * 2); ctx.fill();
@@ -574,7 +574,7 @@
       } else if (theme === 'boreal') {
         // Waving northern lights aurora curtains
         for (let band = 0; band < 3; band++) {
-          ctx.strokeStyle = band === 0 ? 'rgba(90, 255, 180, 0.18)' : band === 1 ? 'rgba(110, 220, 255, 0.16)' : 'rgba(180, 130, 255, 0.14)';
+          ctx.strokeStyle = band === 0 ? 'rgba(90, 255, 180, 0.05)' : band === 1 ? 'rgba(110, 220, 255, 0.045)' : 'rgba(180, 130, 255, 0.04)';
           ctx.lineWidth = 28;
           ctx.beginPath();
           for (let x = 0; x <= w; x += 36) {
@@ -630,7 +630,7 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(t * 0.04);
-        ctx.fillStyle = theme === 'dawn' ? 'rgba(255, 210, 120, 0.07)' : 'rgba(124, 247, 255, 0.06)';
+        ctx.fillStyle = theme === 'dawn' ? 'rgba(255, 210, 120, 0.02)' : 'rgba(124, 247, 255, 0.018)';
         for (let i = 0; i < 10; i++) {
           ctx.rotate(Math.PI / 5);
           ctx.beginPath();
@@ -824,11 +824,11 @@
           ctx.stroke();
         } else {
           ctx.fillStyle =
-            (theme === 'embers' || theme === 'caldera') ? 'rgba(255, 130, 60, 0.65)' :
-            theme === 'abyss' ? 'rgba(160, 245, 255, 0.42)' :
-            theme === 'boreal' ? 'rgba(235, 250, 255, 0.72)' :
-            theme === 'dream' ? 'rgba(255, 180, 235, 0.55)' :
-            'rgba(255, 235, 160, 0.45)';
+            (theme === 'embers' || theme === 'caldera') ? 'rgba(255, 130, 60, 0.20)' :
+            theme === 'abyss' ? 'rgba(160, 245, 255, 0.15)' :
+            theme === 'boreal' ? 'rgba(235, 250, 255, 0.24)' :
+            theme === 'dream' ? 'rgba(255, 180, 235, 0.18)' :
+            'rgba(255, 235, 160, 0.15)';
           ctx.beginPath();
           ctx.arc(px, py, pt.s, 0, Math.PI * 2);
           ctx.fill();
@@ -837,7 +837,7 @@
 
       // Storm lightning flash
       if (this.lightningAlpha > 0.02) {
-        ctx.fillStyle = `rgba(210, 235, 255, ${this.lightningAlpha * 0.45})`;
+        ctx.fillStyle = `rgba(210, 235, 255, ${this.lightningAlpha * 0.25})`;
         ctx.fillRect(0, 0, w, h);
       }
 

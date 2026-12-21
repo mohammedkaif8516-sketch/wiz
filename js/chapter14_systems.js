@@ -91,7 +91,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
     if (this.kind === 'obsidianStalker' || this.kind === 'obsidianColossus' || this.kind === 'magmaTurret') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'obsidianStalker') {
         drawSubtleCoreGlow(ctx, 0, -2, 24, '#ff5277', time, this.id, 1.35);
@@ -135,7 +135,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -40, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -315,8 +315,8 @@ class Chapter14Manager {
             }
             g.ui.syncHUD(g.player, g.gold, g.diamonds, g.level.name, g.getActiveDragon());
             g.addFloatingText(pv.x, pv.y - 44, msg, '#ff5277');
-            for (let i = 0; i < 12; i++) {
-              const a = (i / 12) * Math.PI * 2;
+            for (let i = 0; i < 4; i++) {
+              const a = (i / 4) * Math.PI * 2;
               g.spawnParticle({ x: pv.x, y: pv.y, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125, r: 2.6, color: i % 2 === 0 ? '#ff5277' : '#d580ff', life: 0.45 });
             }
           }
@@ -422,7 +422,7 @@ class Chapter14Manager {
 
       // Rising plasma plume
       const h = 22 + Math.sin(t * 9 + pv.x) * 8;
-      ctx.fillStyle = 'rgba(213, 128, 255, 0.65)';
+      ctx.fillStyle = 'rgba(213, 128, 255, 0.20)';
       ctx.beginPath();
       ctx.ellipse(pv.x, pv.y - 16 - h * 0.4, 9, h * 0.5, 0, 0, Math.PI * 2);
       ctx.fill();

@@ -3,25 +3,25 @@
 // =========================================================================
 // 1. CONSTANTS, GLOW_SETTINGS, POTIONS, DRAGONS & EASING
 // =========================================================================
-const GLOW = 0.3;
+const GLOW = 0.075;
 
 const GLOW_SETTINGS = {
   global: GLOW,
   shadowBlurScale: GLOW,
   haloRadiusScale: GLOW,
-  haloAlphaScale: 0.3,
-  godRayAlpha: 0.028,
-  waterfallAlpha: 0.036,
-  fogAlpha: 0.035,
+  haloAlphaScale: 0.075,
+  godRayAlpha: 0.007,
+  waterfallAlpha: 0.009,
+  fogAlpha: 0.012,
   pulseSpeed: 1.4,
   pulseAmp: 0.055,
   outlineWidth: 1,
   outlineAlpha: 0.50,
   moonAlpha: 0.70,
-  starAlpha: 0.45,
-  fireflyAlpha: 0.36,
-  maxParticles: 150,
-  fireflyCount: 18
+  starAlpha: 0.22,
+  fireflyAlpha: 0.14,
+  maxParticles: 48,
+  fireflyCount: 6
 };
 
 const PALETTE = Object.freeze({

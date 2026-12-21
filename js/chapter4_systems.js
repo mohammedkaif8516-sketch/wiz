@@ -89,7 +89,7 @@
     if (this.kind === 'forgeGolem' || this.kind === 'starWeaver') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'forgeGolem') {
         drawSubtleCoreGlow(ctx, 0, -2, 26, '#ffae42', time, this.id, 1.3);
@@ -140,7 +140,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -36, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -408,8 +408,8 @@ class Chapter4Manager {
     for (const gw of g.level.gravityWells) {
       ctx.save();
       const grad = ctx.createLinearGradient(gw.x, gw.y + gw.h, gw.x, gw.y);
-      grad.addColorStop(0, 'rgba(224, 123, 255, 0.16)');
-      grad.addColorStop(0.5, 'rgba(110, 242, 255, 0.09)');
+      grad.addColorStop(0, 'rgba(224, 123, 255, 0.05)');
+      grad.addColorStop(0.5, 'rgba(110, 242, 255, 0.03)');
       grad.addColorStop(1, 'rgba(224, 123, 255, 0.02)');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -427,7 +427,7 @@ class Chapter4Manager {
       for (let i = 0; i < 3; i++) {
         const frac = ((t * 0.45 + i / 3) % 1);
         const ry = gw.y + gw.h - frac * gw.h;
-        ctx.strokeStyle = hexToRgba('#6ef2ff', Math.sin(frac * Math.PI) * 0.48);
+        ctx.strokeStyle = hexToRgba('#6ef2ff', Math.sin(frac * Math.PI) * 0.16);
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.ellipse(gw.x + gw.w / 2, ry, gw.w * 0.34, 6, 0, 0, Math.PI * 2);

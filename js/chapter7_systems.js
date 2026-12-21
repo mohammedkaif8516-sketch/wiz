@@ -88,7 +88,7 @@
     if (this.kind === 'frostWraith' || this.kind === 'glacierTitan') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'frostWraith') {
         drawSubtleCoreGlow(ctx, 0, 0, 24, '#64ffda', time, this.id, 1.35);
@@ -126,7 +126,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -38, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -379,7 +379,7 @@ class Chapter7Manager {
       ctx.save();
       const grad = ctx.createLinearGradient(st.x, st.y, st.x + st.w, st.y + st.h);
       grad.addColorStop(0, 'rgba(100, 255, 218, 0.08)');
-      grad.addColorStop(0.5, 'rgba(125, 255, 179, 0.20)');
+      grad.addColorStop(0.5, 'rgba(125, 255, 179, 0.06)');
       grad.addColorStop(1, 'rgba(179, 136, 255, 0.12)');
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -387,7 +387,7 @@ class Chapter7Manager {
       ctx.fill();
 
       // Flowing aurora ribbons
-      ctx.strokeStyle = 'rgba(100, 255, 218, 0.55)';
+      ctx.strokeStyle = 'rgba(100, 255, 218, 0.20)';
       ctx.lineWidth = 2;
       for (let i = 0; i < 3; i++) {
         const yOff = st.y + (i + 0.5) * (st.h / 3);

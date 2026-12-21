@@ -300,7 +300,7 @@
       }
 
       // Wing trail particles
-      if (Math.random() < (airborne ? 0.35 : 0.12) && g.spawnParticle) {
+      if (Math.random() < (airborne ? 0.10 : 0.03) && g.spawnParticle) {
         g.spawnParticle({
           x: p.x + (Math.random() - 0.5) * 34,
           y: p.y - 26 + (Math.random() - 0.5) * 14,
@@ -364,7 +364,7 @@
 
         // Soft wing aura
         ctx.fillStyle = def.glow;
-        ctx.globalAlpha = 0.22;
+        ctx.globalAlpha = 0.06;
         ctx.beginPath();
         ctx.ellipse(22, -4, 24, 13, -0.25, 0, Math.PI * 2);
         ctx.fill();

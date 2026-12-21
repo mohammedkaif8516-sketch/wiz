@@ -87,7 +87,7 @@
     if (this.kind === 'nightmareWisp' || this.kind === 'prismKnight') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'nightmareWisp') {
         drawSubtleCoreGlow(ctx, 0, 0, 24, '#b388ff', time, this.id, 1.35);
@@ -133,7 +133,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -36, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -278,8 +278,8 @@ class Chapter5Manager {
             g.player.invuln = Math.max(g.player.invuln, 0.35);
             g.audio.playMirrorDash();
             g.addFloatingText(dm.x, dm.y - 42, 'Starlight Dash!', '#b388ff');
-            for (let i = 0; i < 10; i++) {
-              const a = (i / 10) * Math.PI * 2;
+            for (let i = 0; i < 4; i++) {
+              const a = (i / 4) * Math.PI * 2;
               g.spawnParticle({ x: dm.x, y: dm.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 80, r: 2.5, color: i % 2 === 0 ? '#b388ff' : '#7cf7ff', life: 0.45 });
             }
           }
@@ -405,7 +405,7 @@ class Chapter5Manager {
       drawSubtleCoreGlow(ctx, dm.x, dm.y, 32, '#b388ff', t, dm.x * 0.04, 1.35);
       const grad = ctx.createLinearGradient(dm.x, dm.y - 44, dm.x, dm.y + 44);
       grad.addColorStop(0, 'rgba(124, 247, 255, 0.15)');
-      grad.addColorStop(0.5, 'rgba(179, 136, 255, 0.55)');
+      grad.addColorStop(0.5, 'rgba(179, 136, 255, 0.20)');
       grad.addColorStop(1, 'rgba(124, 247, 255, 0.15)');
       ctx.fillStyle = grad;
       ctx.beginPath();

@@ -104,7 +104,7 @@ class Game {
     this.enemyProjectiles = [];
     this.lootDrops = [];
 
-    this.stars = Array.from({ length: 50 }, () => ({
+    this.stars = Array.from({ length: 24 }, () => ({
       x: Math.random(), y: Math.random() * 0.60,
       r: 0.7 + Math.random() * 1.5, phase: Math.random() * Math.PI * 2, speed: 0.9 + Math.random() * 1.4
     }));
@@ -1919,7 +1919,7 @@ class Game {
     const activeDragon = this.getActiveDragon();
     this.dragonCompanion.update(dt, this.player, activeDragon, this);
 
-    if (this.level.witchHut && Math.random() < 0.09) {
+    if (this.level.witchHut && Math.random() < 0.03) {
       const h = this.level.witchHut;
       this.spawnParticle({ x: h.x + 52 + (Math.random() - 0.5) * 8, y: h.y - 168, vx: 8 + Math.random() * 10, vy: -22 - Math.random() * 14, r: 4.5, color: '#9c92bd', life: 1.4 });
       this.spawnParticle({ x: h.cauldronX + (Math.random() - 0.5) * 18, y: h.cauldronY - 22, vx: (Math.random() - 0.5) * 12, vy: -26 - Math.random() * 20, r: 2.2, color: PALETTE.lime, life: 0.75 });
@@ -2050,7 +2050,7 @@ class Game {
     for (let i = this.spells.length - 1; i >= 0; i--) {
       const sp = this.spells[i];
       sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt;
-      if (Math.random() < 0.5) {
+      if (Math.random() < 0.15) {
         this.spawnParticle({ x: sp.x, y: sp.y, vx: -sp.vx * 0.08, vy: (Math.random() - 0.5) * 28, r: 2.1, color: sp.color, life: 0.22 });
       }
       if (sp.id === 'vineGrab') {
@@ -3130,7 +3130,7 @@ class Game {
       ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
     }
     if (this.diamondFlash > 0) {
-      ctx.fillStyle = `rgba(216, 246, 255, ${this.diamondFlash * 0.22})`;
+      ctx.fillStyle = `rgba(216, 246, 255, ${this.diamondFlash * 0.06})`;
       ctx.fillRect(0, 0, w, h);
     }
   }

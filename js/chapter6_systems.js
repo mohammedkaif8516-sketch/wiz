@@ -95,7 +95,7 @@
     if (this.kind === 'eclipseStalker' || this.kind === 'solarSeraph') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'eclipseStalker') {
         drawSubtleCoreGlow(ctx, 0, -2, 24, '#8a6bff', time, this.id, 1.35);
@@ -133,7 +133,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -36, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -278,8 +278,8 @@ class Chapter6Manager {
           g.ui.updateManaOnly(g.player);
           g.audio.playSlingshot();
           g.addFloatingText(sl.x, sl.y - 36, 'Slingshot! +20 Mana', '#5ef2ff');
-          for (let i = 0; i < 10; i++) {
-            const a = (i / 10) * Math.PI * 2;
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
             g.spawnParticle({ x: sl.x, y: sl.y, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115, r: 2.6, color: i % 2 === 0 ? '#8a6bff' : '#5ef2ff', life: 0.45 });
           }
         }

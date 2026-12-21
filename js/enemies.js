@@ -44,7 +44,7 @@ class Enemy {
     if (this.dead) return;
     ctx.save();
     ctx.translate(this.x, this.y);
-    if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+    if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
     if (this.kind === 'thorn') {
       ctx.strokeStyle = hexToRgba(PALETTE.lime, 0.72);
@@ -89,7 +89,7 @@ class Enemy {
     }
 
     if (this.hp < this.maxHp) {
-      ctx.filter = 'none';
+      ctx.globalAlpha = 1;
       ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
       ctx.fillRect(-18, -32, 36, 4.5);
       ctx.fillStyle = PALETTE.magenta;
@@ -159,7 +159,7 @@ class MiniBoss {
     if (this.defeated) return;
     ctx.save();
     ctx.translate(this.x, this.y);
-    if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+    if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
     const telegraphing = this.active && this.attackTimer > 0 && this.attackTimer <= 0.42;
     drawSubtleCoreGlow(ctx, 0, -4, this.isFinalBoss ? 42 : 34, this.color, time, 0, telegraphing ? 2.1 : 1.15);

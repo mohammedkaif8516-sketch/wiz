@@ -92,7 +92,7 @@
     if (this.kind === 'umbraWraith' || this.kind === 'eclipseKnight' || this.kind === 'eclipseTurret') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'umbraWraith') {
         drawSubtleCoreGlow(ctx, 0, 0, 26, '#b388ff', time, this.id, 1.4);
@@ -136,7 +136,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -38, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -404,8 +404,8 @@ class Chapter11Manager {
               msg = 'Eclipse Surge! +15G';
             }
             g.addFloatingText(ob.x, ob.y - 44, msg, '#ffd54f');
-            for (let i = 0; i < 10; i++) {
-              const a = (i / 10) * Math.PI * 2;
+            for (let i = 0; i < 4; i++) {
+              const a = (i / 4) * Math.PI * 2;
               g.spawnParticle({ x: ob.x, y: ob.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 2.5, color: i % 2 === 0 ? '#b388ff' : '#ffd54f', life: 0.45 });
             }
           }

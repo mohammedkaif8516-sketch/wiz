@@ -788,7 +788,7 @@
       }
 
       // 7. Phantom Mist: Wispy violet smoke trail
-      if (this.buffs.phantomMist > 0 && Math.random() < 0.32) {
+      if (this.buffs.phantomMist > 0 && Math.random() < 0.10) {
         g.spawnParticle({
           x: p.x + (Math.random() - 0.5) * 20,
           y: p.y - 16 - Math.random() * 24,
@@ -914,7 +914,7 @@
           const ang = t * 3.6 + (i * Math.PI * 2) / 3;
           const ox = p.x + Math.cos(ang) * 34;
           const oy = p.y - 30 * sc + Math.sin(ang) * 16;
-          ctx.fillStyle = 'rgba(255, 229, 127, 0.32)';
+          ctx.fillStyle = 'rgba(255, 229, 127, 0.09)';
           ctx.beginPath(); ctx.arc(ox, oy, 9, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fff9d6';
           ctx.beginPath(); ctx.arc(ox, oy, 4.2, 0, Math.PI * 2); ctx.fill();
@@ -1015,7 +1015,7 @@
         ctx.save();
         ctx.translate(d.x, d.y + bob);
         // Warm lantern aura
-        ctx.fillStyle = 'rgba(255, 213, 74, 0.22)';
+        ctx.fillStyle = 'rgba(255, 213, 74, 0.07)';
         ctx.beginPath(); ctx.arc(0, -24, 30 + Math.sin(t * 8) * 3, 0, Math.PI * 2); ctx.fill();
         // Golden wizard silhouette
         ctx.fillStyle = 'rgba(255, 213, 74, 0.78)';

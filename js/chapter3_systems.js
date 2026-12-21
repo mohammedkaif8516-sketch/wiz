@@ -99,7 +99,7 @@
     if (this.kind === 'abyssLeech' || this.kind === 'chronoSentinel') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'abyssLeech') {
         drawSubtleCoreGlow(ctx, 0, 0, 22, '#38e8ff', time, this.id, 1.35);
@@ -166,7 +166,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -34, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -310,8 +310,8 @@ class Chapter3Manager {
         g.player.vy = -120;
         g.audio.playWarp();
         g.addFloatingText(wp.toX, wp.toY - 46, 'Rift Warped!', '#ffe07d');
-        for (let i = 0; i < 10; i++) {
-          const a = (i / 10) * Math.PI * 2;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
           g.spawnParticle({ x: wp.toX, y: wp.toY - 22, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, r: 2.5, color: '#ffe07d', life: 0.45 });
         }
         return true;
@@ -503,13 +503,13 @@ class Chapter3Manager {
         ctx.save();
         const grad = ctx.createLinearGradient(cf.x, cf.y, cf.x, cf.y + cf.h);
         grad.addColorStop(0, 'rgba(255, 224, 125, 0.05)');
-        grad.addColorStop(0.5, 'rgba(255, 224, 125, 0.14)');
+        grad.addColorStop(0.5, 'rgba(255, 224, 125, 0.045)');
         grad.addColorStop(1, 'rgba(56, 232, 255, 0.05)');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.roundRect(cf.x, cf.y, cf.w, cf.h, 14);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 224, 125, 0.42)';
+        ctx.strokeStyle = 'rgba(255, 224, 125, 0.24)';
         ctx.setLineDash([6, 6]);
         ctx.lineDashOffset = -t * 24;
         ctx.lineWidth = 1.4;

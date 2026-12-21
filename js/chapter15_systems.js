@@ -97,7 +97,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
     if (this.kind === 'voidSeraph' || this.kind === 'astralColossus' || this.kind === 'zenithTurret') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'voidSeraph') {
         drawSubtleCoreGlow(ctx, 0, 0, 26, '#7cf7ff', time, this.id, 1.45);
@@ -141,7 +141,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -42, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -323,8 +323,8 @@ class Chapter15Manager {
             }
             g.ui.syncHUD(g.player, g.gold, g.diamonds, g.level.name, g.getActiveDragon());
             g.addFloatingText(zg.x, zg.y - 46, msg, '#7cf7ff');
-            for (let i = 0; i < 14; i++) {
-              const a = (i / 14) * Math.PI * 2;
+            for (let i = 0; i < 5; i++) {
+              const a = (i / 5) * Math.PI * 2;
               g.spawnParticle({ x: zg.x, y: zg.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, r: 2.8, color: i % 2 === 0 ? '#7cf7ff' : '#ffe57f', life: 0.48 });
             }
           }

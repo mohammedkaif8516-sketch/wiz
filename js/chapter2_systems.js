@@ -107,7 +107,7 @@
     if (this.kind === 'cinderling' || this.kind === 'voidstalker') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'cinderling') {
         drawSubtleCoreGlow(ctx, 0, 0, 20, '#ff6b35', time, this.id, 1.35);
@@ -154,7 +154,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -34, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -579,8 +579,8 @@ class Chapter2Manager {
           ctx.fillText('!', gz.x, gz.y - 24);
         } else if (gz.state === 'erupt') {
           const grad = ctx.createLinearGradient(gz.x, gz.y, gz.x, gz.y - gz.h);
-          grad.addColorStop(0, 'rgba(255, 107, 53, 0.92)');
-          grad.addColorStop(0.6, 'rgba(255, 213, 74, 0.72)');
+          grad.addColorStop(0, 'rgba(255, 107, 53, 0.30)');
+          grad.addColorStop(0.6, 'rgba(255, 195, 74, 0.22)');
           grad.addColorStop(1, 'rgba(255, 107, 53, 0)');
           ctx.fillStyle = grad;
           const wobble = Math.sin(t * 28 + gz.x) * 4;

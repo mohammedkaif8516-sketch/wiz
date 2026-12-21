@@ -87,7 +87,7 @@
     if (this.kind === 'dawnWarden' || this.kind === 'starlightSeraph') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'dawnWarden') {
         drawSubtleCoreGlow(ctx, 0, 0, 26, '#ff9eb5', time, this.id, 1.4);
@@ -123,7 +123,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -38, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -275,8 +275,8 @@ class Chapter10Manager {
           g.ui.syncHUD(g.player, g.gold, g.diamonds, g.level.name, g.getActiveDragon());
           g.audio.playDawnPrism();
           g.addFloatingText(dp.x, dp.y - 44, 'Dawn Prism! +1 Heart & +30 Mana', '#ff9eb5');
-          for (let i = 0; i < 12; i++) {
-            const a = (i / 12) * Math.PI * 2;
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
             g.spawnParticle({ x: dp.x, y: dp.y, vx: Math.cos(a) * 125, vy: Math.sin(a) * 125, r: 2.6, color: i % 2 === 0 ? '#ff9eb5' : '#ffe57f', life: 0.46 });
           }
         }
@@ -389,7 +389,7 @@ class Chapter10Manager {
       ctx.save();
       ctx.translate(dp.x, dp.y);
       ctx.rotate(t * 1.4);
-      ctx.fillStyle = 'rgba(255, 158, 181, 0.35)';
+      ctx.fillStyle = 'rgba(255, 158, 181, 0.14)';
       ctx.strokeStyle = '#ffe57f';
       ctx.lineWidth = 2;
       ctx.beginPath();

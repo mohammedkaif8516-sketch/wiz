@@ -81,7 +81,7 @@
     if (this.kind === 'sandStalker' || this.kind === 'scarabSentinel') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'sandStalker') {
         drawSubtleCoreGlow(ctx, 0, -2, 22, '#ffca28', time, this.id, 1.3);
@@ -115,7 +115,7 @@
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.fillStyle = 'rgba(7, 5, 22, 0.85)';
         ctx.fillRect(-18, -36, 36, 4.5);
         ctx.fillStyle = PALETTE.magenta;
@@ -261,8 +261,8 @@ class Chapter8Manager {
           g.ui.updateBuffs(g.player.buffs, g.getActiveDragon());
           g.audio.playDuneSpiral();
           g.addFloatingText(sp.x, sp.y - 44, 'Dune Spiral! +Speed', '#ffca28');
-          for (let i = 0; i < 10; i++) {
-            const a = (i / 10) * Math.PI * 2;
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2;
             g.spawnParticle({ x: sp.x, y: sp.y - 12, vx: Math.cos(a) * 95, vy: Math.sin(a) * 60 - 45, r: 2.5, color: '#ffca28', life: 0.45 });
           }
         }
@@ -375,7 +375,7 @@ class Chapter8Manager {
       for (let i = 0; i < 4; i++) {
         const ry = sp.y - 8 - i * 14;
         const rw = 14 + i * 5 + Math.sin(t * 7 + i) * 3;
-        ctx.strokeStyle = hexToRgba(i % 2 === 0 ? '#ffca28' : '#26c6da', 0.72 - i * 0.12);
+        ctx.strokeStyle = hexToRgba(i % 2 === 0 ? '#ffca28' : '#26c6da', 0.28 - i * 0.05);
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(sp.x, ry, rw, 5, 0, 0, Math.PI * 2);

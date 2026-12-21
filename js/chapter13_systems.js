@@ -97,7 +97,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
     if (this.kind === 'clockworkDrone' || this.kind === 'gearJuggernaut' || this.kind === 'pendulumTurret') {
       ctx.save();
       ctx.translate(this.x, this.y);
-      if (this.hitFlash > 0) ctx.filter = 'brightness(2.0)';
+      if (this.hitFlash > 0) ctx.globalAlpha = 0.62;
 
       if (this.kind === 'clockworkDrone') {
         drawSubtleCoreGlow(ctx, 0, 0, 24, '#5dade2', time, this.id, 1.35);
@@ -145,7 +145,7 @@ if (typeof RELIC_OFFERS !== 'undefined') {
       }
 
       if (this.hp < this.maxHp) {
-        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
       ctx.restore();
@@ -333,8 +333,8 @@ class Chapter13Manager {
             }
             g.ui.syncHUD(g.player, g.gold, g.diamonds, g.level.name, g.getActiveDragon());
             g.addFloatingText(cg.x, cg.y - 44, msg, '#48c9b0');
-            for (let i = 0; i < 10; i++) {
-              const a = (i / 10) * Math.PI * 2;
+            for (let i = 0; i < 4; i++) {
+              const a = (i / 4) * Math.PI * 2;
               g.spawnParticle({ x: cg.x, y: cg.y, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 2.5, color: i % 2 === 0 ? '#f5b041' : '#48c9b0', life: 0.45 });
             }
           }
