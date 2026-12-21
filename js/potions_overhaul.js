@@ -1224,11 +1224,18 @@
               '  <div class="pot-tag-row">' + tagHtml + '</div>' +
               '  <div class="item-desc" style="margin-top:5px;">' + r.desc + '</div>' +
               eggTag +
-              (qty === 0 ? '<div class="pot-ing-line">Mix: ' + renderIngredientLine(g, r) + '</div>' : '') +
+              ((qty === 0 || g.atWitchHut) ? '<div class="pot-ing-line">Mix: ' + renderIngredientLine(g, r) + '</div>' : '') +
               '</div>';
 
             if (qty > 0) {
-              html += '<button class="neon-btn small lime" data-drink="' + r.id + '">Drink Potion</button>';
+              html += '<div style="display:flex;flex-direction:column;gap:6px;">' +
+                '<button class="neon-btn small lime" data-drink="' + r.id + '">Drink Potion</button>' +
+                (g.atWitchHut
+                  ? (craftable
+                      ? '<button class="neon-btn small" data-sat-load="' + r.id + '">Load One More in Cauldron</button>'
+                      : '<button class="neon-btn small" disabled>Load One More in Cauldron (Need Herbs)</button>')
+                  : '') +
+                '</div>';
             } else if (g.atWitchHut && craftable) {
               html += '<button class="neon-btn small" data-sat-load="' + r.id + '">Load in Cauldron</button>';
             } else if (!known && g.gold >= 5) {
