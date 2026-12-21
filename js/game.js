@@ -2620,6 +2620,7 @@ class Game {
     }
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
+    if (window.BiomeVariety) window.BiomeVariety.drawBackground(this, ctx, this.camera ? this.camera.x : 0, this.camera ? this.camera.y : 0, w, h, this.time || 0);
 
     // Zone-specific distant details (Soft clouds in Canopy, Lightning arcs in Spire)
     if (zone === 'canopy') {
@@ -2931,6 +2932,8 @@ class Game {
     if (this.ch13) this.ch13.drawWorldObjects(ctx, t);
     if (this.ch14) this.ch14.drawWorldObjects(ctx, t);
     if (this.ch15) this.ch15.drawWorldObjects(ctx, t);
+    if (window.BiomeVariety) window.BiomeVariety.drawWorld(this, ctx, t);
+    if (window.ChapterNPCs) window.ChapterNPCs.drawWorld(this, ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
@@ -3113,6 +3116,9 @@ class Game {
     if (this.ch13) this.ch13.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch14) this.ch14.drawTutorialWorld(ctx, camX, camY, w, h, t);
     if (this.ch15) this.ch15.drawTutorialWorld(ctx, camX, camY, w, h, t);
+    if (window.BiomeVariety) window.BiomeVariety.drawOverlay(this, ctx, w, h, t);
+    if (window.ChapterNPCs) window.ChapterNPCs.drawOverlay(this, ctx, w, h);
+    if (window.NPCTutorials) window.NPCTutorials.drawWorld(this, ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
