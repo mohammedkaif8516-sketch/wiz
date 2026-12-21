@@ -6,7 +6,7 @@
 class Game {
   constructor() {
     this.canvas = document.getElementById('game-canvas');
-    this.ctx = this.canvas.getContext('2d');
+    this.ctx = this.canvas.getContext('2d', { alpha: false }) || this.canvas.getContext('2d');
     this.audio = new AudioEngine();
     this.input = new InputManager();
     this.ui = new UIManager();
@@ -1787,6 +1787,7 @@ class Game {
     if (this.isNearWitchHut()) { this.openPotionModal('cauldron'); return; }
     if (this.isNearHatcheryArch()) { this.openHatcheryModal('nests'); return; }
     for (const pr of this.level.props) {
+      if (pr.x < viewL || pr.x > viewR) continue;
       if (pr.hint && Math.hypot(this.player.x - pr.x, this.player.y - pr.y) < 78) {
         this.showLumiHint(pr.hint);
         return;
@@ -1927,6 +1928,7 @@ class Game {
 
     // Checkpoints
     for (const cp of this.checkpoints) {
+      if (cp.x < viewL || cp.x > viewR) continue;
       if (!cp.active && Math.hypot(this.player.x - cp.x, this.player.y - cp.y) < 58) {
         cp.active = true;
         this.activeSpawn = { x: cp.x, y: cp.y };
@@ -1944,7 +1946,7 @@ class Game {
 
     // Collectibles (with Shadow Dragon Veil Magnet & Golden Dragon Midas Starlight!)
     for (const c of this.collectibles) {
-      if (c.collected) continue;
+      if (c.collected || c.x < viewL || c.x > viewR) continue;
       if (activeDragon && activeDragon.type === 'shadow' && (c.kind === 'gold' || c.kind === 'ingredient')) {
         const magRange = activeDragon.awakened ? 260 : 130;
         if (Math.hypot(this.player.x - c.x, (this.player.y - 22) - c.y) < magRange) {
@@ -2195,7 +2197,7 @@ class Game {
     for (const l of q) {
       ctx.font = l.font;
       ctx.textAlign = l.align;
-      ctx.strokeText(l.text, l.x, l.y);
+      if (!this.graphicsLow) ctx.strokeText(l.text, l.x, l.y);
       ctx.fillStyle = l.fill;
       ctx.fillText(l.text, l.x, l.y);
     }
@@ -2440,7 +2442,10 @@ class Game {
 
     // LAYER 1: ZONE-AWARE FAR BACKGROUND (Soft Glow)
     const zone = this.level.zone || 'forest';
-    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    const _skyKey = zone + ':' + h;
+    let sky = this._skyGrad;
+    if (this._skyKey !== _skyKey || !sky) {
+      sky = ctx.createLinearGradient(0, 0, 0, h);
     if (zone === 'roots') {
       sky.addColorStop(0, '#050310');
       sky.addColorStop(0.6, '#0c0821');
@@ -2618,6 +2623,9 @@ class Game {
       sky.addColorStop(0.55, PALETTE.forestTeal);
       sky.addColorStop(1, PALETTE.forestEmerald);
     }
+      this._skyGrad = sky;
+      this._skyKey = _skyKey;
+    }
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, h);
     if (window.BiomeVariety) window.BiomeVariety.drawBackground(this, ctx, this.camera ? this.camera.x : 0, this.camera ? this.camera.y : 0, w, h, this.time || 0);
@@ -2652,6 +2660,8 @@ class Game {
     ctx.fillStyle = hexToRgba('#d4e8f0', GLOW_SETTINGS.moonAlpha);
     ctx.beginPath(); ctx.arc(mx, my, 32, 0, Math.PI * 2); ctx.fill();
 
+    /* low-gfx-skip-birds */
+    if (!this.graphicsLow) {
     ctx.strokeStyle = 'rgba(11, 9, 34, 0.68)';
     ctx.lineWidth = 1.6;
     for (const b of this.birds) {
@@ -2661,6 +2671,7 @@ class Game {
       ctx.moveTo(bx - 8, b.y + flap); ctx.quadraticCurveTo(bx - 3, b.y - 4, bx, b.y);
       ctx.quadraticCurveTo(bx + 3, b.y - 4, bx + 8, b.y + flap);
       ctx.stroke();
+    }
     }
 
     ctx.fillStyle = 'rgba(9, 15, 34, 0.76)';
@@ -2674,12 +2685,15 @@ class Game {
       ctx.closePath(); ctx.fill();
     }
 
+    /* low-gfx-skip-fog */
+    if (!this.graphicsLow) {
     const fog = ctx.createLinearGradient(0, h * 0.56, 0, h);
     fog.addColorStop(0, hexToRgba(PALETTE.cyan, 0));
     fog.addColorStop(0.7, hexToRgba(PALETTE.cyan, GLOW_SETTINGS.fogAlpha));
     fog.addColorStop(1, hexToRgba(PALETTE.bgDeep1, 0.38));
     ctx.fillStyle = fog;
     ctx.fillRect(0, h * 0.56, w, h * 0.44);
+    }
 
     // LAYER 2: MID-GROUND
     if (!this.graphicsLow) {
@@ -2710,6 +2724,7 @@ class Game {
     // LAYER 3: GAMEPLAY WORLD
     ctx.save();
     ctx.translate(-camX + shakeX, -camY + shakeY);
+    const viewL = camX - 160, viewR = camX + w + 160;
 
     this.drawWitchHutAndHatchery(ctx, t);
 
@@ -2749,6 +2764,7 @@ class Game {
     }
 
     for (const cl of this.level.climbables) {
+      if (cl.x + cl.w < viewL || cl.x > viewR) continue;
       ctx.strokeStyle = hexToRgba(PALETTE.lime, 0.72);
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -2786,30 +2802,45 @@ class Game {
     }
 
     for (const p of this.level.platforms) {
+      if (p.x + p.w < viewL || p.x > viewR) continue;
       ctx.save();
       if (p.phasedOut) ctx.globalAlpha = 0.22;
       else if (p.phaseWarn && Math.floor(t * 18) % 2 === 0) ctx.globalAlpha = 0.55;
-      const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
-      g.addColorStop(0, '#162d36'); g.addColorStop(1, '#090719');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, [10, 10, 4, 4]); ctx.fill();
-      ctx.strokeStyle = hexToRgba(p.style === 'vine' ? PALETTE.cyan : PALETTE.lime, GLOW_SETTINGS.outlineAlpha);
-      ctx.lineWidth = GLOW_SETTINGS.outlineWidth;
-      ctx.beginPath(); ctx.moveTo(p.x + 6, p.y + 1); ctx.lineTo(p.x + p.w - 6, p.y + 1); ctx.stroke();
-
-      if (p.style === 'vine') {
-        ctx.strokeStyle = hexToRgba(PALETTE.lime, 0.45);
-        ctx.lineWidth = 1.5;
-        for (let vx = p.x + 22; vx < p.x + p.w - 16; vx += 38) {
-          const sw = Math.sin(t * 1.8 + vx) * 4;
-          ctx.beginPath(); ctx.moveTo(vx, p.y + p.h);
-          ctx.quadraticCurveTo(vx + sw, p.y + p.h + 16, vx + sw * 0.5, p.y + p.h + 30); ctx.stroke();
+      if (this.graphicsLow) {
+        ctx.fillStyle = '#11222b';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = hexToRgba(p.style === 'vine' ? PALETTE.cyan : PALETTE.lime, GLOW_SETTINGS.outlineAlpha);
+        ctx.fillRect(p.x + 4, p.y, Math.max(0, p.w - 8), 2);
+      } else {
+        const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+        g.addColorStop(0, '#162d36'); g.addColorStop(1, '#090719');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, [10, 10, 4, 4]); ctx.fill();
+        ctx.strokeStyle = hexToRgba(p.style === 'vine' ? PALETTE.cyan : PALETTE.lime, GLOW_SETTINGS.outlineAlpha);
+        ctx.lineWidth = GLOW_SETTINGS.outlineWidth;
+        ctx.beginPath(); ctx.moveTo(p.x + 6, p.y + 1); ctx.lineTo(p.x + p.w - 6, p.y + 1); ctx.stroke();
+        if (p.style === 'vine') {
+          ctx.strokeStyle = hexToRgba(PALETTE.lime, 0.45);
+          ctx.lineWidth = 1.5;
+          for (let vx = p.x + 22; vx < p.x + p.w - 16; vx += 38) {
+            const sw = Math.sin(t * 1.8 + vx) * 4;
+            ctx.beginPath(); ctx.moveTo(vx, p.y + p.h);
+            ctx.quadraticCurveTo(vx + sw, p.y + p.h + 16, vx + sw * 0.5, p.y + p.h + 30); ctx.stroke();
+          }
         }
       }
       ctx.restore();
     }
 
     for (const wz of this.level.waterZones) {
+      if (wz.x + wz.w < viewL || wz.x > viewR) continue;
+      if (this.graphicsLow) {
+        ctx.fillStyle = 'rgba(11, 34, 62, 0.84)';
+        ctx.fillRect(wz.x, wz.y, wz.w, wz.h);
+        ctx.fillStyle = hexToRgba(PALETTE.cyan, 0.42);
+        ctx.fillRect(wz.x, wz.y, wz.w, 3);
+        continue;
+      }
       const wg = ctx.createLinearGradient(wz.x, wz.y, wz.x, wz.y + wz.h);
       wg.addColorStop(0, hexToRgba(PALETTE.cyan, 0.42));
       wg.addColorStop(0.35, 'rgba(11, 34, 62, 0.86)');
@@ -2823,6 +2854,7 @@ class Game {
     // Wind Updraft Ribbons (Fairy Canopy & Wizard's Spire)
     if (this.level.windZones) {
       for (const wz of this.level.windZones) {
+        if (wz.x + wz.w < viewL || wz.x > viewR) continue;
         const wg = ctx.createLinearGradient(wz.x, wz.y + wz.h, wz.x, wz.y);
         wg.addColorStop(0, hexToRgba(PALETTE.cyan, 0.02));
         wg.addColorStop(0.5, hexToRgba(PALETTE.cyan, 0.09));
@@ -2845,6 +2877,7 @@ class Game {
     // Glowing Cave Crystals (Glimmer Caves)
     if (this.level.crystals) {
       for (const cr of this.level.crystals) {
+        if (cr.x < viewL || cr.x > viewR) continue;
         drawSubtleCoreGlow(ctx, cr.x, cr.y - 18, 22, cr.color, t, cr.x * 0.05, 1.15);
         ctx.fillStyle = cr.color;
         ctx.beginPath();
@@ -2937,7 +2970,7 @@ class Game {
     if (window.WitchApprentice) window.WitchApprentice.drawWorld(this, ctx, t);
     if (window.PotionsOverhaul) window.PotionsOverhaul.drawWorld(this, ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
-    this.enemies.forEach(e => e.draw(ctx, t));
+    this.enemies.forEach(e => { if (!e.dead && e.x >= viewL && e.x <= viewR) e.draw(ctx, t); });
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
 
     for (const sp of this.spells) drawSoftGlowOrb(ctx, sp.x, sp.y, sp.id === 'fireBurst' ? 9 : 7, sp.color, t, 0, true);
@@ -2952,6 +2985,7 @@ class Game {
     }
 
     for (const p of this.particles) {
+      if (p.x < viewL || p.x > viewR) continue;
       const a = EASING.clamp(p.life / p.maxLife, 0, 1) * 0.72;
       if (p.ring) {
         ctx.strokeStyle = hexToRgba(p.color, a); ctx.lineWidth = 1.5;
@@ -3017,6 +3051,18 @@ class Game {
 
     // ROOTS ZONE: Soft Darkness Overlay with Radial Light Holes (Player, Lumi, Crystals)
     if (zone === 'roots' && this.mode !== 'title') {
+      /* low-gfx-roots-vignette */
+      if (this.graphicsLow) {
+        const psx = this.player.x - camX + shakeX;
+        const psy = this.player.y - 22 - camY + shakeY;
+        const rad = this.player.buffs.glow > 0 ? 270 : 190;
+        const vg = ctx.createRadialGradient(psx, psy, rad * 0.25, psx, psy, Math.max(w, h) * 0.72);
+        vg.addColorStop(0, 'rgba(5, 3, 16, 0)');
+        vg.addColorStop(0.38, 'rgba(5, 3, 16, 0.42)');
+        vg.addColorStop(1, 'rgba(5, 3, 16, 0.78)');
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+      } else {
       if (!this._darkCanvas) this._darkCanvas = document.createElement('canvas');
       if (this._darkCanvas.width !== w || this._darkCanvas.height !== h) {
         this._darkCanvas.width = w;
@@ -3073,6 +3119,7 @@ class Game {
         this.miniBoss.draw(ctx, t);
       }
       ctx.restore();
+      }
     }
 
     // Active Quest / Objective Edge-of-Screen Pointer
@@ -3317,14 +3364,37 @@ class Game {
     const gfxBtn = document.getElementById('btn-graphics');
     if (gfxBtn) gfxBtn.textContent = this.graphicsLow ? 'Graphics: Low' : 'Graphics: High';
 
+    const MODAL_MODES = new Set(['paused', 'potion', 'hatchery', 'quest', 'map', 'gameover', 'victory', 'lyra']);
+    let rafId = 0;
     const tick = (now) => {
-      const dt = this.lastTime ? (now - this.lastTime) / 1000 : 0.016;
+      if (document.hidden) {
+        rafId = 0;
+        this.lastTime = 0;
+        return;
+      }
+      const elapsed = this.lastTime ? (now - this.lastTime) : 33.4;
+      if (this.graphicsLow && elapsed < 32) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = this.lastTime ? elapsed / 1000 : 0.016;
       this.lastTime = now;
       this.update(dt);
-      this.render();
-      requestAnimationFrame(tick);
+      const freezeCanvas = this.graphicsLow && MODAL_MODES.has(this.mode) && !this._forceRenderOnce;
+      if (!freezeCanvas) {
+        this._forceRenderOnce = false;
+        this.render();
+      }
+      rafId = requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !rafId) {
+        this.lastTime = 0;
+        this._forceRenderOnce = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    });
+    rafId = requestAnimationFrame(tick);
   }
 }
 
