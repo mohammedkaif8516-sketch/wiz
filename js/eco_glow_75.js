@@ -265,7 +265,7 @@
         origResize.apply(this, arguments);
         if (EcoGlow.isEco) {
           const isTouch = document.body && document.body.classList.contains('is-touch');
-          const cap = isTouch ? 1.25 : 1.5;
+          const cap = 1.5;
           if (this.dpr > cap && this.canvas) {
             this.dpr = cap;
             this.canvas.width = Math.round(this.viewW * this.dpr);

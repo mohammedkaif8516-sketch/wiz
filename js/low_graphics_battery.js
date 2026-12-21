@@ -103,9 +103,10 @@
         origResize.apply(this, arguments);
         this._forceRenderOnce = true;
         if (this.graphicsLow && this.canvas) {
-          this.dpr = 1;
-          this.canvas.width = Math.round(this.viewW);
-          this.canvas.height = Math.round(this.viewH);
+          const lowCap = Math.min(window.devicePixelRatio || 1, 1.5);
+          this.dpr = lowCap;
+          this.canvas.width = Math.round(this.viewW * this.dpr);
+          this.canvas.height = Math.round(this.viewH * this.dpr);
         }
       };
     }

@@ -2195,9 +2195,10 @@ class Game {
     for (const l of q) {
       ctx.font = l.font;
       ctx.textAlign = l.align;
-      if (!this.graphicsLow) ctx.strokeText(l.text, l.x, l.y);
+      const lx = Math.round(l.x), ly = Math.round(l.y);
+      ctx.strokeText(l.text, lx, ly);
       ctx.fillStyle = l.fill;
-      ctx.fillText(l.text, l.x, l.y);
+      ctx.fillText(l.text, lx, ly);
     }
     ctx.restore();
     q.length = 0;
