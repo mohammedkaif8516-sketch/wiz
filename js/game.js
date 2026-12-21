@@ -2935,6 +2935,7 @@ class Game {
     if (window.BiomeVariety) window.BiomeVariety.drawWorld(this, ctx, t);
     if (window.ChapterNPCs) window.ChapterNPCs.drawWorld(this, ctx, t);
     if (window.WitchApprentice) window.WitchApprentice.drawWorld(this, ctx, t);
+    if (window.PotionsOverhaul) window.PotionsOverhaul.drawWorld(this, ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
@@ -3120,6 +3121,7 @@ class Game {
     if (window.BiomeVariety) window.BiomeVariety.drawOverlay(this, ctx, w, h, t);
     if (window.ChapterNPCs) window.ChapterNPCs.drawOverlay(this, ctx, w, h);
     if (window.NPCTutorials) window.NPCTutorials.drawWorld(this, ctx, camX, camY, w, h, t);
+    if (window.PotionsOverhaul) window.PotionsOverhaul.drawOverlay(this, ctx, camX, camY, w, h, t);
 
     if (this.hurtFlash > 0) {
       const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.72);
