@@ -372,11 +372,15 @@ class InteractiveTutorial {
       const bounce = Math.sin(t * 6) * 5;
       ctx.save();
 
-      // Soft inner halo
-      const rad = ctx.createRadialGradient(sx, sy, 2, sx, sy, pulse + 10);
-      rad.addColorStop(0, hexToRgba(PALETTE.gold, 0.24));
-      rad.addColorStop(1, hexToRgba(PALETTE.gold, 0));
-      ctx.fillStyle = rad;
+      // Soft inner halo (flat in Low Graphics)
+      if (g.graphicsLow) {
+        ctx.fillStyle = hexToRgba(PALETTE.gold, 0.12);
+      } else {
+        const rad = ctx.createRadialGradient(sx, sy, 2, sx, sy, pulse + 10);
+        rad.addColorStop(0, hexToRgba(PALETTE.gold, 0.24));
+        rad.addColorStop(1, hexToRgba(PALETTE.gold, 0));
+        ctx.fillStyle = rad;
+      }
       ctx.beginPath();
       ctx.arc(sx, sy, pulse + 10, 0, Math.PI * 2);
       ctx.fill();

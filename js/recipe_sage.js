@@ -549,6 +549,9 @@ class RecipeSageManager {
     const g = this.game;
     const sage = this.getCurrentSage();
     if (!sage) return;
+    /* sage-viewport-cull */
+    const _camX = g.camera ? g.camera.x : 0;
+    if (sage.x < _camX - 120 || sage.x > _camX + (g.viewW || 1280) + 120) return;
 
     const accent = sage.color || '#7cf7ff';
     const breathe = Math.sin(t * 2.4) * 0.8;

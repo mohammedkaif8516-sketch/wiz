@@ -38,6 +38,10 @@
       msg = `Realm Cleared! Enter the Portal [E] to continue.`;
     }
 
+    const _sig = meta.title + "|" + msg;
+    if (box.dataset.lastBanner === _sig) return;
+    box.dataset.lastBanner = _sig;
+
     const titleEl = box.querySelector('#quest-tracker-title, .qt-title, .quest-title, strong, h4') || box.firstElementChild;
     const descEl  = box.querySelector('#quest-tracker-desc, .qt-desc, .quest-desc, p, span') || box.lastElementChild;
 

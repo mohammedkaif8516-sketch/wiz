@@ -21,6 +21,7 @@ class InputManager {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
+      if (e.repeat) return;
       if (!this.keys[e.code]) {
         if (e.code === 'Escape' && callbacks.onPause) callbacks.onPause();
         if (e.code === 'KeyE' && callbacks.onInteract) callbacks.onInteract();
@@ -123,18 +124,23 @@ class InputManager {
   }
 
   syncKeyVisuals() {
-    const map = [
-      ['touch-left',     this.isLeft()],
-      ['touch-right',    this.isRight()],
-      ['touch-jump',     this.isJump()],
-      ['touch-interact', !!this.keys.KeyE],
-      ['touch-cast',     !!this.keys.KeyF],
-      ['touch-dragon',   !!this.keys.KeyX]
-    ];
-    for (const [id, active] of map) {
-      const el = document.getElementById(id);
-      if (el) el.classList.toggle('pressed', active);
+    if (!this._keyEls) {
+      this._keyEls = {
+        left: document.getElementById('touch-left'),
+        right: document.getElementById('touch-right'),
+        jump: document.getElementById('touch-jump'),
+        interact: document.getElementById('touch-interact'),
+        cast: document.getElementById('touch-cast'),
+        dragon: document.getElementById('touch-dragon')
+      };
     }
+    const els = this._keyEls;
+    if (els.left) els.left.classList.toggle('pressed', this.isLeft());
+    if (els.right) els.right.classList.toggle('pressed', this.isRight());
+    if (els.jump) els.jump.classList.toggle('pressed', this.isJump());
+    if (els.interact) els.interact.classList.toggle('pressed', !!this.keys.KeyE);
+    if (els.cast) els.cast.classList.toggle('pressed', !!this.keys.KeyF);
+    if (els.dragon) els.dragon.classList.toggle('pressed', !!this.keys.KeyX);
   }
 
   isLeft() { return !!(this.keys.ArrowLeft || this.keys.KeyA || this.touch.left); }

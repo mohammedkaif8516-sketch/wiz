@@ -117,13 +117,20 @@
         const prev = this.graphicsLow;
         origSetLow.apply(this, arguments);
         if (prev !== this.graphicsLow) {
+          if (this.graphicsLow && window.EcoGlow && !window.EcoGlow.isEco && typeof window.EcoGlow.setMode === 'function') {
+            window.EcoGlow.setMode('eco', false);
+          }
           this._forceRenderOnce = true;
           if (typeof this.resize === 'function') this.resize();
-          const note = document.getElementById('perf-status-note');
-          if (note && !isAuto) {
-            note.textContent = this.graphicsLow
-              ? 'Low Graphics Battery Saver ON (30 FPS, 1x res, flat fills, modal freeze).'
-              : 'High Graphics active (full 60 FPS & atmospheric details).';
+          if (!isAuto) {
+            setTimeout(() => {
+              const note = document.getElementById('perf-status-note');
+              if (note) {
+                note.textContent = this.graphicsLow
+                  ? 'Low Graphics + Eco Glow ON (30 FPS, 1x res, -75% glow, battery saver active).'
+                  : 'High Graphics active (full 60 FPS & atmospheric details).';
+              }
+            }, 0);
           }
         }
       };

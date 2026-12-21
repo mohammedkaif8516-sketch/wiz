@@ -490,18 +490,23 @@
         ctx.closePath();
         ctx.fill();
 
-        // Distant magma falls
-        for (let i = 0; i < 2; i++) {
+        // Distant magma falls (flat fill in Low Graphics)
+        for (let i = 0; i < (g.graphicsLow ? 1 : 2); i++) {
           const fx = ((i * 680 - camX * 0.18) % (w + 300) + (w + 300)) % (w + 300) - 80;
-          const grad = ctx.createLinearGradient(fx, h * 0.5, fx, h);
-          grad.addColorStop(0, 'rgba(255, 110, 40, 0.14)');
-          grad.addColorStop(1, 'rgba(255, 60, 80, 0.02)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(fx, h * 0.54, 14 + Math.sin(t * 4 + i) * 2, h * 0.46);
+          if (g.graphicsLow) {
+            ctx.fillStyle = 'rgba(255, 110, 40, 0.10)';
+            ctx.fillRect(fx, h * 0.54, 12, h * 0.46);
+          } else {
+            const grad = ctx.createLinearGradient(fx, h * 0.5, fx, h);
+            grad.addColorStop(0, 'rgba(255, 110, 40, 0.14)');
+            grad.addColorStop(1, 'rgba(255, 60, 80, 0.02)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(fx, h * 0.54, 14 + Math.sin(t * 4 + i) * 2, h * 0.46);
+          }
         }
       } else if (theme === 'abyss') {
         // Underwater caustic light shafts + sunken pillars + drifting jellyfish
-        for (let i = 0; i < 5; i++) {
+        if (!g.graphicsLow) for (let i = 0; i < 5; i++) {
           const sx = ((i * 290 - camX * 0.1) % (w + 260) + (w + 260)) % (w + 260) - 60;
           ctx.fillStyle = 'rgba(110, 235, 255, 0.02)';
           ctx.beginPath();
@@ -562,22 +567,28 @@
         // Swirling black hole with glowing accretion ring
         const bx = w * 0.58;
         const by = h * 0.30;
-        const ring = ctx.createRadialGradient(bx, by, 26, bx, by, 130);
-        ring.addColorStop(0, 'rgba(5, 2, 14, 0.96)');
-        ring.addColorStop(0.32, 'rgba(213, 128, 255, 0.14)');
-        ring.addColorStop(0.65, 'rgba(255, 160, 80, 0.05)');
-        ring.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = ring;
-        ctx.beginPath(); ctx.arc(bx, by, 130, 0, Math.PI * 2); ctx.fill();
+        if (g.graphicsLow) {
+          ctx.fillStyle = 'rgba(213, 128, 255, 0.09)';
+          ctx.beginPath(); ctx.arc(bx, by, 76, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const ring = ctx.createRadialGradient(bx, by, 26, bx, by, 130);
+          ring.addColorStop(0, 'rgba(5, 2, 14, 0.96)');
+          ring.addColorStop(0.32, 'rgba(213, 128, 255, 0.14)');
+          ring.addColorStop(0.65, 'rgba(255, 160, 80, 0.05)');
+          ring.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = ring;
+          ctx.beginPath(); ctx.arc(bx, by, 130, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.fillStyle = '#04020a';
         ctx.beginPath(); ctx.arc(bx, by, 34, 0, Math.PI * 2); ctx.fill();
       } else if (theme === 'boreal') {
         // Waving northern lights aurora curtains
-        for (let band = 0; band < 3; band++) {
+        for (let band = 0; band < (g.graphicsLow ? 1 : 3); band++) {
           ctx.strokeStyle = band === 0 ? 'rgba(90, 255, 180, 0.05)' : band === 1 ? 'rgba(110, 220, 255, 0.045)' : 'rgba(180, 130, 255, 0.04)';
           ctx.lineWidth = 28;
           ctx.beginPath();
-          for (let x = 0; x <= w; x += 36) {
+          const stepX = g.graphicsLow ? 96 : 36;
+          for (let x = 0; x <= w + stepX; x += stepX) {
             const y = 95 + band * 45 + Math.sin(x * 0.008 + t * 0.9 + band) * 32;
             if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
           }
@@ -625,6 +636,7 @@
         }
       } else if (theme === 'dawn' || theme === 'zenith' || theme === 'astral') {
         // Rotating sunburst / zenith rays
+        if (g.graphicsLow) { ctx.restore(); return; }
         const cx = w * 0.5;
         const cy = h * 0.68;
         ctx.save();
@@ -657,8 +669,13 @@
     drawWorld(g, ctx, t) {
       if (!g || !g.level) return;
 
+      const bvCamX = g.camera ? g.camera.x : 0;
+      const bvViewL = bvCamX - 160;
+      const bvViewR = bvCamX + (g.viewW || 1280) + 160;
+
       // A. Platform Overlays (Cracks, Ice Icicles, Moving Thrusters)
       for (const plat of (g.level.platforms || [])) {
+        if (plat.x + plat.w < bvViewL || plat.x > bvViewR) continue;
         if (plat.bvType === 'crumble' && plat._crumbleState !== 'gone') {
           ctx.save();
           const shake = plat._crumbleState === 'shaking' ? (Math.sin(t * 55) * 3.5) : 0;
@@ -676,7 +693,8 @@
           ctx.save();
           ctx.fillStyle = 'rgba(170, 245, 255, 0.68)';
           ctx.fillRect(plat.x + 2, plat.y, plat.w - 4, 4);
-          // Hanging icicles
+          // Hanging icicles (skip in Low Graphics)
+          if (!g.graphicsLow) {
           ctx.fillStyle = 'rgba(150, 235, 255, 0.55)';
           for (let ix = plat.x + 14; ix < plat.x + plat.w - 10; ix += 24) {
             ctx.beginPath();
@@ -685,6 +703,7 @@
             ctx.lineTo(ix, plat.y + plat.h + 11);
             ctx.closePath();
             ctx.fill();
+          }
           }
           ctx.restore();
         } else if (plat.bvType === 'moving') {
@@ -702,6 +721,7 @@
       if (g.level._bvWarps) {
         for (const wp of g.level._bvWarps) {
           [[wp.ax, wp.ay], [wp.bx, wp.by]].forEach(([wx, wy]) => {
+            if (wx < bvViewL || wx > bvViewR) return;
             ctx.save();
             ctx.translate(wx, wy);
             ctx.rotate(t * 2.4);
@@ -723,7 +743,7 @@
 
       // C. Ancient Seal Runes
       for (const r of this.runes) {
-        if (r.collected) continue;
+        if (r.collected || r.x < bvViewL || r.x > bvViewR) continue;
         const bob = Math.sin(t * 4 + r.x) * 5;
         ctx.save();
         ctx.translate(r.x, r.y + bob);
@@ -805,7 +825,9 @@
 
       ctx.save();
       // Ambient weather particles
-      for (const pt of this.particles) {
+      const maxWeather = g.graphicsLow ? Math.min(5, this.particles.length) : this.particles.length;
+      for (let pi = 0; pi < maxWeather; pi++) {
+        const pt = this.particles[pi];
         const px = pt.x % w;
         const py = pt.y % h;
         if (theme === 'stormglass') {
@@ -843,6 +865,7 @@
 
       // Active Wind / Current streaks + pill
       if (this.windActive) {
+        if (!g.graphicsLow) {
         ctx.strokeStyle = ch === 3 ? 'rgba(110, 235, 255, 0.32)' : 'rgba(220, 240, 255, 0.28)';
         ctx.lineWidth = 1.6;
         for (let i = 0; i < 8; i++) {
@@ -852,6 +875,7 @@
           ctx.moveTo(wx, wy);
           ctx.lineTo(wx + this.windDir * 55, wy);
           ctx.stroke();
+        }
         }
         ctx.fillStyle = 'rgba(10, 8, 28, 0.75)';
         ctx.beginPath();

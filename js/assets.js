@@ -59,12 +59,16 @@ function drawDragonEgg(ctx, x, y, typeId, scale = 1, time = 0, wobble = 0, crack
 
   drawSubtleCoreGlow(ctx, 0, 0, 15, dt.color, time, 0.5, typeId === 'golden' ? 1.45 : 1.05);
 
-  // Egg shell silhouette
-  const eg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 16);
-  eg.addColorStop(0, dt.belly);
-  eg.addColorStop(0.55, dt.color);
-  eg.addColorStop(1, '#1a1233');
-  ctx.fillStyle = eg;
+  // Egg shell silhouette (flat fill in Low Graphics)
+  if (window._lowGfxActive) {
+    ctx.fillStyle = dt.color;
+  } else {
+    const eg = ctx.createRadialGradient(-4, -5, 2, 0, 0, 16);
+    eg.addColorStop(0, dt.belly);
+    eg.addColorStop(0.55, dt.color);
+    eg.addColorStop(1, '#1a1233');
+    ctx.fillStyle = eg;
+  }
   ctx.beginPath();
   ctx.moveTo(0, -15);
   ctx.bezierCurveTo(11, -13, 13, 3, 9, 11);
@@ -429,12 +433,17 @@ function drawLivingTree(ctx, plot, time) {
       [x + sway * 0.8, y - 88, 30]
     ];
     canopy.forEach(([cx, cy, cr]) => {
-      const g = ctx.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, cr);
-      g.addColorStop(0, hexToRgba(PALETTE.lime, 0.36));
-      g.addColorStop(0.6, '#134234');
-      g.addColorStop(1, '#0b1929');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+      if (window._lowGfxActive) {
+        ctx.fillStyle = '#134234';
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const g = ctx.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, cr);
+        g.addColorStop(0, hexToRgba(PALETTE.lime, 0.36));
+        g.addColorStop(0.6, '#134234');
+        g.addColorStop(1, '#0b1929');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+      }
     });
 
     // Glowing harvestable starfruits when ready!
