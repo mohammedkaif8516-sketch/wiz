@@ -46,6 +46,13 @@
         parts.push('luck:1');
       }
     }
+    if (window.LockInPotions && window.LockInPotions.buffs) {
+      const lb = window.LockInPotions.buffs;
+      for (const k of Object.keys(lb)) {
+        const v = lb[k] > 0 ? Math.ceil(lb[k]) : 0;
+        if (v > 0) parts.push('lk_' + k + ':' + v);
+      }
+    }
     if (window.WingPotions && window.WingPotions.isActive()) {
       parts.push('w:' + window.WingPotions.activeId + ':' + Math.ceil(window.WingPotions.timer) + ':' + window.WingPotions.state);
     }

@@ -172,6 +172,7 @@
   const CATEGORIES = [
     { id: 'all',       label: 'All',          icon: '⚗', color: '#7cf7ff' },
     { id: 'damage',    label: 'Damage',       icon: '⚔', color: '#ff7043' },
+    { id: 'lockin',    label: 'Lock-In',      icon: '🎯', color: '#ffab40' },
     { id: 'healing',   label: 'Healing',      icon: '❤', color: '#ff6e9c' },
     { id: 'shield',    label: 'Shield/Cloak', icon: '🛡', color: '#6ce8ff' },
     { id: 'speed',     label: 'Speed/Jump',   icon: '⚡', color: '#ffe066' },
@@ -179,7 +180,7 @@
     { id: 'flight',    label: 'Flight',       icon: '🪽', color: '#e0aaff' },
     { id: 'time',      label: 'Time Slow',    icon: '⏳', color: '#ffd54a' },
     { id: 'transform', label: 'Transform',    icon: '✨', color: '#c77dff' },
-    { id: 'boss',      label: 'Boss/Rescue',  icon: '🎯', color: '#26f7fd' },
+    { id: 'boss',      label: 'Boss/Rescue',  icon: '🏆', color: '#26f7fd' },
     { id: 'utility',   label: 'Dragon/Util',  icon: '🐉', color: '#7db556' }
   ];
 
@@ -277,6 +278,7 @@
 
   function getPotionCategories(rec) {
     if (!rec) return ['utility'];
+    if (Array.isArray(rec.cats) && rec.cats.length) return rec.cats;
     if (NEW_POTIONS[rec.id] && NEW_POTIONS[rec.id].cats) return NEW_POTIONS[rec.id].cats;
     if (EXPLICIT_CATS[rec.id]) return EXPLICIT_CATS[rec.id];
 
