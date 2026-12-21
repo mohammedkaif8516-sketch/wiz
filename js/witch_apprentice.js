@@ -139,7 +139,9 @@
     st.textContent = [
       '#lyra-overlay .lyra-card { background: rgba(16, 12, 46, 0.78); border: 1px solid rgba(199, 125, 255, 0.38); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }',
       '#lyra-overlay .lyra-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }',
-      '#lyra-overlay .lyra-select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid rgba(124, 247, 255, 0.45); background: #100c2e; color: #eef8ff; font-size: 12.5px; font-weight: 700; margin-top: 6px; }',
+      '#lyra-overlay .lyra-select { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid rgba(199, 125, 255, 0.72); background: #1e1142; color: #fff6cc; font-size: 12.5px; font-weight: 700; margin-top: 6px; outline: none; cursor: pointer; }',
+      '#lyra-overlay .lyra-select:focus { border-color: #ffd54a; box-shadow: 0 0 0 2px rgba(255, 213, 74, 0.25); }',
+      '#lyra-overlay .lyra-select option { background: #180d36; color: #f3e8ff; }',
       '#lyra-overlay .lyra-qty-wrap { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }',
       '#lyra-overlay .lyra-ing-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 6px; margin-top: 8px; }',
       '#lyra-overlay .lyra-ing-pill { display: flex; justify-content: space-between; align-items: center; padding: 6px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; background: rgba(10, 8, 28, 0.85); border: 1px solid rgba(124, 247, 255, 0.25); }',
@@ -510,10 +512,19 @@
     update(g, dt) {
       this.game = g;
       if (g.mode === 'lyra') {
+        const cd = this.getCooldownLeft();
         this.refreshTimer += dt;
-        if (this.refreshTimer >= 0.8) {
+        if (this.refreshTimer >= 0.5) {
           this.refreshTimer = 0;
-          if (this.getCooldownLeft() >= 0) this.renderStudio();
+          const sel = document.getElementById('lyra-potion-select');
+          const selectFocused = sel && document.activeElement === sel;
+          if (cd > 0) {
+            this._wasCooling = true;
+            if (!selectFocused) this.renderStudio();
+          } else if (this._wasCooling) {
+            this._wasCooling = false;
+            this.renderStudio();
+          }
         }
       }
       if (g.mode === 'dialogue' && g.dialogue && g.dialogue.active && g.dialogue.npcId === 'lyra') {
