@@ -130,8 +130,7 @@
       'body.is-touch .npc-tut-title { font-size: 10.5px; }',
       'body.is-touch .npc-tut-sub { font-size: 9px; }',
       'body.is-touch .npc-tut-skip { padding: 4px 7px; font-size: 9px; min-height: 24px; }'
-    ].join('
-');
+    ].join('\n');
     document.head.appendChild(st);
   }
 
@@ -273,8 +272,8 @@
         {
           id: 'break_conduit',
           badge: 'CONDUIT',
-          title: fireTxt + ' at ' + name + ''s glowing Conduit!',
-          sub: 'Strips the Boss's 45% armor & triggers a combat assist',
+          title: fireTxt + " at " + name + "'s glowing Conduit!",
+          sub: "Strips the Boss's 45% armor & triggers a combat assist",
           target: 'npc',
           tag: 'BREAK CONDUIT',
           spot: '#touch-cast'
@@ -293,7 +292,7 @@
 
     if (def.mechanic === 'prison') {
       const assistSub = def.campfire
-        ? 'Stand near Kael's warm Campfire to heal +1 Heart!'
+        ? "Stand near Kael's warm Campfire to heal +1 Heart!"
         : 'The Boss is stunned — unleash spells & Dragon Strike!';
       return [
         {
@@ -308,7 +307,7 @@
         {
           id: 'break_prison',
           badge: 'FREE',
-          title: fireTxt + ' to shatter ' + name + ''s prison!',
+          title: fireTxt + " to shatter " + name + "'s prison!",
           sub: 'Free them MID-FIGHT for immediate healing & Boss assist',
           target: 'npc',
           tag: 'SHOOT TO FREE',
