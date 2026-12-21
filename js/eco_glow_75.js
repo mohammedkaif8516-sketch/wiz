@@ -1,77 +1,70 @@
 'use strict';
 
 // =========================================================================
-// ECO GLOW & BATTERY SAVER (-75% GLOW / SHINE, PRESERVES CHAPTER ESSENCE)
-// - Cuts global core glows & soft orb halos by 75% (zero shadowBlur stalls)
-// - Replaces expensive CSS backdrop-filter blurs & continuous DOM repaints
-// - Caps mobile canvas DPR to 1.25 (cuts pixel fill-rate by ~60%)
-// - Throttles ambient glow trails while keeping silhouettes & colors crisp
+// ECO / FULL GLOW LIVE TOGGLE & BATTERY SAVER
+// - Toggle anytime from the Pause Menu ("Glow: Eco" / "Glow: Full")
+// - Persists preference in localStorage (defaults to 'eco')
+// - Live switches GLOW_SETTINGS, flat vs radial orb halos, CSS blur/animations,
+//   star/firefly pools, SpriteCache, and canvas DPR cap without reloading.
 // =========================================================================
 
-(function initEcoGlow75() {
-  // 1. Scale GLOW_SETTINGS down by 75% (keep 25% subtle storybook essence)
-  if (typeof GLOW_SETTINGS !== 'undefined' && GLOW_SETTINGS) {
-    GLOW_SETTINGS.global = 0.075;
-    GLOW_SETTINGS.shadowBlurScale = 0.0;
-    GLOW_SETTINGS.haloRadiusScale = 0.25;
-    GLOW_SETTINGS.haloAlphaScale = 0.075;
-    GLOW_SETTINGS.godRayAlpha = 0.007;
-    GLOW_SETTINGS.waterfallAlpha = 0.009;
-    GLOW_SETTINGS.fogAlpha = 0.012;
-    GLOW_SETTINGS.starAlpha = 0.22;
-    GLOW_SETTINGS.moonAlpha = 0.55;
-    GLOW_SETTINGS.fireflyAlpha = 0.14;
-    GLOW_SETTINGS.maxParticles = 48;
-    GLOW_SETTINGS.fireflyCount = 6;
+(function initEcoGlowToggle() {
+  const PREF_KEY = 'hatchery_eco_glow_mode_v1';
+
+  const PRESETS = {
+    eco: {
+      global: 0.075,
+      shadowBlurScale: 0.0,
+      haloRadiusScale: 0.25,
+      haloAlphaScale: 0.075,
+      godRayAlpha: 0.007,
+      waterfallAlpha: 0.009,
+      fogAlpha: 0.012,
+      starAlpha: 0.22,
+      moonAlpha: 0.55,
+      fireflyAlpha: 0.14,
+      maxParticles: 48,
+      fireflyCount: 6
+    },
+    full: {
+      global: 0.3,
+      shadowBlurScale: 0.3,
+      haloRadiusScale: 0.3,
+      haloAlphaScale: 0.3,
+      godRayAlpha: 0.028,
+      waterfallAlpha: 0.036,
+      fogAlpha: 0.035,
+      starAlpha: 0.45,
+      moonAlpha: 0.70,
+      fireflyAlpha: 0.36,
+      maxParticles: 150,
+      fireflyCount: 18
+    }
+  };
+
+  function loadIsEco() {
+    try {
+      const saved = localStorage.getItem(PREF_KEY);
+      if (saved === 'full') return false;
+      if (saved === 'eco') return true;
+    } catch (_) {}
+    return true; // Default to Eco battery-saving mode
   }
 
-  // 2. Replace heavy radial-gradient glows with ultra-light 25%-strength halos
-  //    (zero createRadialGradient per frame, zero shadowBlur!)
-  if (typeof window.drawSubtleCoreGlow === 'function') {
-    window.drawSubtleCoreGlow = function ecoSubtleCoreGlow(ctx, x, y, radius, color, time, phase, intensity) {
-      const r = Math.max(4, (radius || 16) * 0.62);
-      const mult = typeof intensity === 'number' ? intensity : 1.0;
-      const alpha = Math.min(0.14, 0.055 * mult);
-      ctx.save();
-      ctx.fillStyle = color || '#4ab8c4';
-      ctx.globalAlpha = alpha;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    };
+  function saveMode(isEco) {
+    try {
+      localStorage.setItem(PREF_KEY, isEco ? 'eco' : 'full');
+    } catch (_) {}
   }
 
-  if (typeof window.drawSoftGlowOrb === 'function') {
-    window.drawSoftGlowOrb = function ecoSoftGlowOrb(ctx, x, y, radius, color, time, phase, bright) {
-      const r = Math.max(2.5, radius || 6);
-      ctx.save();
-      // Subtle 25% outer aura (flat circle, zero radial gradient)
-      ctx.fillStyle = color || '#4ab8c4';
-      ctx.globalAlpha = bright ? 0.18 : 0.12;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 1.65, 0, Math.PI * 2);
-      ctx.fill();
-      // Crisp colored orb body
-      ctx.globalAlpha = 0.92;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      // Tiny bright center dot so spells & shots stay super readable
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 0.65;
-      ctx.beginPath();
-      ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    };
-  }
+  // Capture original full-glow renderers before wrapping
+  const origSubtleCoreGlow = typeof window.drawSubtleCoreGlow === 'function' ? window.drawSubtleCoreGlow : null;
+  const origSoftGlowOrb = typeof window.drawSoftGlowOrb === 'function' ? window.drawSoftGlowOrb : null;
 
-  // 3. Inject Battery-Saving CSS Overrides
-  //    Removes GPU-heavy backdrop-filter blurs, glowing shadows & idle 60fps DOM animations
-  function injectEcoCSS() {
-    if (document.getElementById('eco-glow-75-css')) return;
-    const st = document.createElement('style');
+  function ensureEcoCSS() {
+    let st = document.getElementById('eco-glow-75-css');
+    if (st) return st;
+    st = document.createElement('style');
     st.id = 'eco-glow-75-css';
     st.textContent = [
       '.glass-panel, .touch-btn, #npc-tut-card, #wing-buff-pill {',
@@ -103,21 +96,181 @@
       '.touch-btn.is-ready { box-shadow: 0 0 4px rgba(255, 213, 74, 0.25) !important; }'
     ].join('\n');
     document.head.appendChild(st);
+    return st;
   }
-  injectEcoCSS();
 
-  // 4. Cap DPR for big battery savings & trim ambient particle pools on Game
+  function makeStar() {
+    return {
+      x: Math.random(),
+      y: Math.random() * 0.60,
+      r: 0.7 + Math.random() * 1.5,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.9 + Math.random() * 1.4
+    };
+  }
+
+  function makeFirefly() {
+    return {
+      x: Math.random() * 3000,
+      y: 120 + Math.random() * 500,
+      depth: 0.45 + Math.random() * 0.75,
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  const EcoGlow = {
+    isEco: loadIsEco(),
+    game: null,
+
+    applySettings(fromUserClick) {
+      const preset = this.isEco ? PRESETS.eco : PRESETS.full;
+
+      // 1. Update GLOW_SETTINGS
+      if (typeof GLOW_SETTINGS !== 'undefined' && GLOW_SETTINGS) {
+        Object.assign(GLOW_SETTINGS, preset);
+      }
+
+      // 2. Toggle battery-saving CSS overrides
+      const st = ensureEcoCSS();
+      if (st) st.disabled = !this.isEco;
+
+      // 3. Apply live changes to the running Game instance
+      const g = this.game;
+      if (g) {
+        if (Array.isArray(g.stars)) {
+          const targetStars = this.isEco ? 24 : 50;
+          if (g.stars.length > targetStars) g.stars.length = targetStars;
+          while (g.stars.length < targetStars) g.stars.push(makeStar());
+        }
+        if (Array.isArray(g.fireflies)) {
+          const targetFf = this.isEco ? 6 : 18;
+          if (g.fireflies.length > targetFf) g.fireflies.length = targetFf;
+          while (g.fireflies.length < targetFf) g.fireflies.push(makeFirefly());
+        }
+        if (typeof g.resize === 'function') g.resize();
+        if (typeof SpriteCache !== 'undefined' && typeof SpriteCache.build === 'function') {
+          SpriteCache.build(!!g.graphicsLow);
+        }
+        if (fromUserClick && g.audio && typeof g.audio.playPickup === 'function') {
+          g.audio.playPickup(false);
+        }
+      }
+
+      // 4. Sync Pause menu button & status note
+      this.syncButtonUI(fromUserClick);
+    },
+
+    syncButtonUI(updateNote) {
+      const btn = document.getElementById('btn-eco-glow');
+      if (btn) {
+        btn.textContent = this.isEco ? 'Glow: Eco' : 'Glow: Full';
+        btn.classList.toggle('lime', this.isEco);
+        btn.classList.toggle('gold', !this.isEco);
+        btn.title = this.isEco
+          ? 'Eco Mode: -75% glow & battery saver active (tap for Full Glow)'
+          : 'Full Glow Mode active (tap for Eco Battery Saver)';
+      }
+      if (updateNote) {
+        const note = document.getElementById('perf-status-note');
+        if (note) {
+          note.textContent = this.isEco
+            ? 'Eco Glow active (-75% glow, no blur filters, battery saver ON).'
+            : 'Full Glow active (original halos, full resolution & visual flair).';
+        }
+      }
+    },
+
+    setMode(mode, fromUserClick) {
+      this.isEco = (mode === 'eco');
+      saveMode(this.isEco);
+      this.applySettings(!!fromUserClick);
+    },
+
+    toggle() {
+      this.setMode(this.isEco ? 'full' : 'eco', true);
+    },
+
+    wirePauseButton() {
+      let btn = document.getElementById('btn-eco-glow');
+      if (!btn) {
+        const gfxBtn = document.getElementById('btn-graphics');
+        if (gfxBtn && gfxBtn.parentNode) {
+          btn = document.createElement('button');
+          btn.id = 'btn-eco-glow';
+          btn.className = 'neon-btn small lime';
+          btn.textContent = this.isEco ? 'Glow: Eco' : 'Glow: Full';
+          gfxBtn.insertAdjacentElement('afterend', btn);
+        }
+      }
+      if (btn && !btn.dataset.ecoBound) {
+        btn.dataset.ecoBound = '1';
+        btn.addEventListener('click', () => this.toggle());
+      }
+      this.syncButtonUI(false);
+    }
+  };
+
+  window.EcoGlow = EcoGlow;
+
+  // Dynamic wrappers for drawSubtleCoreGlow & drawSoftGlowOrb
+  if (origSubtleCoreGlow) {
+    window.drawSubtleCoreGlow = function toggledSubtleCoreGlow(ctx, x, y, radius, color, time, phase, intensity) {
+      if (!EcoGlow.isEco) {
+        return origSubtleCoreGlow.apply(this, arguments);
+      }
+      const r = Math.max(4, (radius || 16) * 0.62);
+      const mult = typeof intensity === 'number' ? intensity : 1.0;
+      const alpha = Math.min(0.14, 0.055 * mult);
+      ctx.save();
+      ctx.fillStyle = color || '#4ab8c4';
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+  }
+
+  if (origSoftGlowOrb) {
+    window.drawSoftGlowOrb = function toggledSoftGlowOrb(ctx, x, y, radius, color, time, phase, bright) {
+      if (!EcoGlow.isEco) {
+        return origSoftGlowOrb.apply(this, arguments);
+      }
+      const r = Math.max(2.5, radius || 6);
+      ctx.save();
+      ctx.fillStyle = color || '#4ab8c4';
+      ctx.globalAlpha = bright ? 0.18 : 0.12;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.92;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+  }
+
+  // Hook Game.prototype.resize & Game.prototype.start
   if (typeof Game !== 'undefined' && Game.prototype) {
     const origResize = Game.prototype.resize;
     if (typeof origResize === 'function') {
       Game.prototype.resize = function () {
+        EcoGlow.game = this;
         origResize.apply(this, arguments);
-        const isTouch = document.body && document.body.classList.contains('is-touch');
-        const cap = isTouch ? 1.25 : 1.5;
-        if (this.dpr > cap && this.canvas) {
-          this.dpr = cap;
-          this.canvas.width = Math.round(this.viewW * this.dpr);
-          this.canvas.height = Math.round(this.viewH * this.dpr);
+        if (EcoGlow.isEco) {
+          const isTouch = document.body && document.body.classList.contains('is-touch');
+          const cap = isTouch ? 1.25 : 1.5;
+          if (this.dpr > cap && this.canvas) {
+            this.dpr = cap;
+            this.canvas.width = Math.round(this.viewW * this.dpr);
+            this.canvas.height = Math.round(this.viewH * this.dpr);
+          }
         }
       };
     }
@@ -125,10 +278,20 @@
     const origStart = Game.prototype.start;
     if (typeof origStart === 'function') {
       Game.prototype.start = function () {
-        if (Array.isArray(this.stars) && this.stars.length > 24) this.stars.length = 24;
-        if (Array.isArray(this.fireflies) && this.fireflies.length > 6) this.fireflies.length = 6;
-        return origStart.apply(this, arguments);
+        EcoGlow.game = this;
+        EcoGlow.wirePauseButton();
+        const res = origStart.apply(this, arguments);
+        EcoGlow.applySettings(false);
+        return res;
       };
     }
+  }
+
+  // Apply saved mode immediately on script load & wire Pause button when DOM is ready
+  EcoGlow.applySettings(false);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => EcoGlow.wirePauseButton());
+  } else {
+    EcoGlow.wirePauseButton();
   }
 })();
