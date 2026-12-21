@@ -1629,37 +1629,12 @@ body.is-touch .dialogue-hint {
   opacity: 0.45;
   filter: grayscale(0.5);
 }
-
-/* ===== Mobile HUD Fix: 2x2 Action Cluster ===== */
-@media (max-width: 960px), (pointer: coarse) {
-  /* Wrap the right-side action buttons (E, Dragon, Cast, Jump) into a compact 2x2 cluster */
-  :has(> #touch-cast) {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: flex-end !important;
-    align-items: flex-end !important;
-    max-width: 148px !important;
-    gap: 8px !important;
-  }
-
-  /* Keep buttons slightly more compact on short mobile landscape screens */
-  @media (max-height: 460px) {
-    :has(> #touch-cast) {
-      max-width: 132px !important;
-      gap: 6px !important;
-    }
-    :has(> #touch-cast) .touch-btn {
-      width: 52px !important;
-      height: 52px !important;
-    }
-  }
-}
-
-/* ===== Mobile HUD Fix v2: True 2x2 Grid ===== */
+/* ===== Mobile HUD Fix v4: Bottom-Row Large Jump & Fire, Top-Row Dragon & E ===== */
 @media (max-width: 960px), (pointer: coarse) {
   :has(> #touch-cast) {
     display: grid !important;
     grid-template-columns: repeat(2, auto) !important;
+    grid-template-rows: auto auto !important;
     justify-items: center !important;
     align-items: end !important;
     max-width: none !important;
@@ -1667,19 +1642,40 @@ body.is-touch .dialogue-hint {
     gap: 8px !important;
   }
 
-  @media (max-height: 460px) {
-    :has(> #touch-cast) {
-      gap: 6px !important;
-    }
-    :has(> #touch-cast) > button {
-      width: 50px !important;
-      height: 50px !important;
-      font-size: 16px !important;
-    }
-    #touch-jump {
-      width: 62px !important;
-      height: 62px !important;
-      font-size: 20px !important;
-    }
+  /* Explicit 2x2 placement */
+  body.is-touch #touch-controls #touch-dragon   { grid-row: 1; grid-column: 1; }
+  body.is-touch #touch-controls #touch-interact { grid-row: 1; grid-column: 2; }
+  body.is-touch #touch-controls #touch-jump     { grid-row: 2; grid-column: 1; }
+  body.is-touch #touch-controls #touch-cast     { grid-row: 2; grid-column: 2; }
+
+  /* Large bottom-row primary buttons */
+  body.is-touch #touch-controls #touch-jump,
+  body.is-touch #touch-controls #touch-cast {
+    width: 86px !important;
+    height: 86px !important;
+    min-width: 86px !important;
+    min-height: 86px !important;
+    font-size: 30px !important;
+  }
+}
+
+@media (max-height: 460px) and (pointer: coarse), (max-width: 960px) and (max-height: 460px) {
+  :has(> #touch-cast) {
+    gap: 6px !important;
+  }
+  :has(> #touch-cast) > button {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    font-size: 16px !important;
+  }
+  body.is-touch #touch-controls #touch-jump,
+  body.is-touch #touch-controls #touch-cast {
+    width: 84px !important;
+    height: 84px !important;
+    min-width: 84px !important;
+    min-height: 84px !important;
+    font-size: 30px !important;
   }
 }

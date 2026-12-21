@@ -160,26 +160,177 @@
     };
   }
 
-  // Hook Pause Menu "Replay Tutorial" so it replays the CURRENT chapter's tutorial
+  // Show "Replay Tutorial" ONLY on the first level of every chapter (Ch.1–15)
+  const CHAPTER_INTRO_LEVELS = new Set([
+    'level1', 'level6', 'level9', 'level12', 'level15',
+    'level18', 'level21', 'level24', 'level27', 'level30',
+    'level33', 'level38', 'level43', 'level48', 'level53'
+  ]);
+
+  let activeGame = null;
+
+  function findReplayBtn() {
+    return (
+      document.getElementById('btn-replay-tutorial') ||
+      document.getElementById('btn-replay-tut') ||
+      Array.from(document.querySelectorAll('#pause-overlay button')).find(
+        b => /replay\s*tutorial/i.test(b.textContent || '')
+      )
+    );
+  }
+
+  const syncReplayBtn = (game) => {
+    const g = game || activeGame || window.game;
+    const replayBtn = findReplayBtn();
+    if (!replayBtn || !g || !g.level) return;
+    replayBtn.hidden = !CHAPTER_INTRO_LEVELS.has(g.level.id);
+  };
+
   if (typeof Game !== 'undefined' && Game.prototype) {
-    const origBind = Game.prototype.bindUIEvents;
-    if (typeof origBind === 'function') {
-      Game.prototype.bindUIEvents = function () {
-        const res = origBind.apply(this, arguments);
-        const replayBtn = document.getElementById('btn-replay-tutorial');
-        if (replayBtn) {
-          replayBtn.addEventListener('click', () => {
-            const ch = (this.level && this.level.chapter) || 1;
-            const mgr = ch >= 2 ? this['ch' + ch] : null;
-            if (mgr && typeof mgr.resetTutorial === 'function') {
-              mgr.resetTutorial();
-              const cfg = CH_TARGETS[ch];
-              if (cfg && this.level.id !== cfg.level) this.travelToLevel(cfg.level);
-            }
-          });
+    const origUpdate = Game.prototype.update;
+    if (typeof origUpdate === 'function') {
+      Game.prototype.update = function () {
+        if (activeGame !== this) {
+          activeGame = this;
+          syncReplayBtn(this);
         }
+        if (this.level && (this.level.chapter || 1) >= 2 && this.tutorial && !this.tutorial.done) {
+          this.tutorial.done = true;
+          if (typeof this.tutorial.hideUI === 'function') this.tutorial.hideUI();
+        }
+        return origUpdate.apply(this, arguments);
+      };
+    }
+
+    const origTravel = Game.prototype.travelToLevel;
+    if (typeof origTravel === 'function') {
+      Game.prototype.travelToLevel = function () {
+        activeGame = this;
+        const res = origTravel.apply(this, arguments);
+        syncReplayBtn(this);
         return res;
       };
     }
   }
+
+  // Strip Chapter 1's old listener from the Replay button and attach one chapter-aware handler
+  function bindCleanReplayButton() {
+    const oldBtn = findReplayBtn();
+    if (!oldBtn || oldBtn.dataset.cleanReplayBound) return;
+
+    const freshBtn = oldBtn.cloneNode(true);
+    freshBtn.dataset.cleanReplayBound = '1';
+    oldBtn.parentNode.replaceChild(freshBtn, oldBtn);
+
+    freshBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const g = activeGame || window.game;
+      if (!g || !g.level) return;
+
+      const ch = g.level.chapter || 1;
+      const pauseOverlay = document.getElementById('pause-overlay');
+      if (pauseOverlay) pauseOverlay.classList.remove('active');
+
+      if (ch === 1) {
+        if (g.tutorial && typeof g.tutorial.reset === 'function') {
+          g.tutorial.reset();
+        } else if (g.tutorial) {
+          g.tutorial.done = false;
+          g.tutorial.step = 0;
+        }
+        g.mode = 'playing';
+        return;
+      }
+
+      // Chapters 2–15: keep Ch.1 tutorial permanently off and replay ONLY this chapter's tutorial
+      if (g.tutorial) {
+        g.tutorial.done = true;
+        if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
+      }
+
+      const mgr = g['ch' + ch];
+      if (mgr && typeof mgr.resetTutorial === 'function') {
+        mgr.resetTutorial();
+        if (typeof mgr.updateTutorial === 'function') mgr.updateTutorial();
+      }
+      g.mode = 'playing';
+    });
+  }
+
+  // Run once on load and also keep Pause / Skip synced
+  window.addEventListener('load', () => setTimeout(bindCleanReplayButton, 150));
+
+  document.addEventListener('click', (e) => {
+    const g = activeGame || window.game;
+    if (!g || !g.level) return;
+
+    // Sync Replay button visibility & clean handler whenever Pause is opened
+    if (e.target && e.target.closest && e.target.closest('#btn-pause')) {
+      setTimeout(() => {
+        bindCleanReplayButton();
+        syncReplayBtn(g);
+      }, 0);
+      return;
+    }
+
+    // Make the Tutorial HUD "SKIP" button work reliably across all chapters (Ch.1–15)
+    const skipBtn = e.target && e.target.closest && e.target.closest('#tut-hud button, #tut-skip, #btn-tut-skip');
+    if (skipBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+
+      if (g.tutorial) {
+        g.tutorial.done = true;
+        if (typeof g.tutorial.hideUI === 'function') g.tutorial.hideUI();
+      }
+
+      const ch = g.level.chapter || 1;
+      const mgr = ch >= 2 ? g['ch' + ch] : null;
+      if (mgr) {
+        if (typeof mgr.skipTutorial === 'function') mgr.skipTutorial();
+        else mgr.tutDone = true;
+      }
+
+      const hud = document.getElementById('tut-hud');
+      if (hud) hud.classList.remove('visible');
+      const ptr = document.getElementById('tut-pointer');
+      if (ptr) ptr.classList.remove('visible');
+      if (typeof g.saveProgress === 'function') g.saveProgress();
+    }
+  }, true);
+
+  // Sync Hatchery egg labels to show "Name (Title)" (e.g. "Somnus (Dream Dragon)")
+  const syncHatcheryEggNames = () => {
+    if (typeof DRAGON_TYPES === 'undefined') return;
+    const overlay = document.getElementById('hatchery-overlay');
+    if (!overlay || !overlay.classList.contains('active')) return;
+
+    const defs = Object.values(DRAGON_TYPES).filter(d => d && d.name && d.title && d.name !== d.title);
+    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const txt = node.nodeValue;
+      if (!txt || txt.trim().length < 4) continue;
+      for (const def of defs) {
+        if (txt.includes(def.title) && !txt.includes(def.name)) {
+          node.nodeValue = txt.replace(def.title, `${def.name} (${def.title})`);
+          break;
+        }
+      }
+    }
+  };
+
+  const hatchOverlay = document.getElementById('hatchery-overlay');
+  if (hatchOverlay && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncHatcheryEggNames).observe(hatchOverlay, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class']
+    });
+  }
+
 })();
