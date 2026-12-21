@@ -2934,6 +2934,7 @@ class Game {
     if (this.ch15) this.ch15.drawWorldObjects(ctx, t);
     if (window.BiomeVariety) window.BiomeVariety.drawWorld(this, ctx, t);
     if (window.ChapterNPCs) window.ChapterNPCs.drawWorld(this, ctx, t);
+    if (window.WitchApprentice) window.WitchApprentice.drawWorld(this, ctx, t);
     if (this.recipeSage) this.recipeSage.draw(ctx, t);
     this.enemies.forEach(e => e.draw(ctx, t));
     if (this.miniBoss) this.miniBoss.draw(ctx, t);
