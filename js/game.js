@@ -1787,7 +1787,6 @@ class Game {
     if (this.isNearWitchHut()) { this.openPotionModal('cauldron'); return; }
     if (this.isNearHatcheryArch()) { this.openHatcheryModal('nests'); return; }
     for (const pr of this.level.props) {
-      if (pr.x < viewL || pr.x > viewR) continue;
       if (pr.hint && Math.hypot(this.player.x - pr.x, this.player.y - pr.y) < 78) {
         this.showLumiHint(pr.hint);
         return;
@@ -1928,7 +1927,6 @@ class Game {
 
     // Checkpoints
     for (const cp of this.checkpoints) {
-      if (cp.x < viewL || cp.x > viewR) continue;
       if (!cp.active && Math.hypot(this.player.x - cp.x, this.player.y - cp.y) < 58) {
         cp.active = true;
         this.activeSpawn = { x: cp.x, y: cp.y };
@@ -1946,7 +1944,7 @@ class Game {
 
     // Collectibles (with Shadow Dragon Veil Magnet & Golden Dragon Midas Starlight!)
     for (const c of this.collectibles) {
-      if (c.collected || c.x < viewL || c.x > viewR) continue;
+      if (c.collected) continue;
       if (activeDragon && activeDragon.type === 'shadow' && (c.kind === 'gold' || c.kind === 'ingredient')) {
         const magRange = activeDragon.awakened ? 260 : 130;
         if (Math.hypot(this.player.x - c.x, (this.player.y - 22) - c.y) < magRange) {
@@ -2729,6 +2727,7 @@ class Game {
     this.drawWitchHutAndHatchery(ctx, t);
 
     for (const pr of this.level.props) {
+      if (pr.x < viewL || pr.x > viewR) continue;
       const sp = SpriteCache.sprites[pr.kind];
       if (sp) ctx.drawImage(sp, pr.x - sp.width / 2, pr.y - sp.height);
       if (this.mode === 'playing' && (pr.hint || pr.secret) && Math.hypot(this.player.x - pr.x, this.player.y - pr.y) < 78) {
@@ -2755,6 +2754,7 @@ class Game {
     }
 
     for (const cp of this.checkpoints) {
+      if (cp.x < viewL || cp.x > viewR) continue;
       ctx.fillStyle = '#221a45';
       ctx.beginPath();
       ctx.moveTo(cp.x - 14, cp.y); ctx.lineTo(cp.x - 8, cp.y - 44); ctx.lineTo(cp.x, cp.y - 56);
@@ -2905,7 +2905,7 @@ class Game {
 
     // Collectibles, Magic Ingredients & Dragon Eggs
     for (const c of this.collectibles) {
-      if (c.collected) continue;
+      if (c.collected || c.x < viewL || c.x > viewR) continue;
       const cy = c.y + Math.sin(t * 2.2 + c.phase) * 4;
       if (c.kind === 'gold') {
         drawSubtleCoreGlow(ctx, c.x, cy, 10, PALETTE.gold, t, c.phase, 1.45);
