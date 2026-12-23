@@ -279,7 +279,7 @@
   // 2. ENDLESS SKY-CLIMB (VERTICAL TREADMILL ARCADE MODE)
   // =======================================================================
   const SKY_W = 960;
-  const SKY_H = 800;
+  const SKY_H = 640; /* skyclimb-floor-y-v2 */
 
   // Register virtual compact arena inside LEVELS (never added to LEVEL_ORDER)
   function ensureSkyLevel() {
@@ -292,15 +292,15 @@
         width: SKY_W,
         height: SKY_H,
         desc: 'Ride Sky-Lanterns, Jelly-Pads, Gravity Wells & Dream Mirrors skyward!',
-        spawn: { x: 480, y: 690 },
-        platforms: [{ x: 0, y: 740, w: SKY_W, h: 60, style: 'vine' }],
+        spawn: { x: 480, y: 515 },
+        platforms: [{ x: 0, y: 560, w: SKY_W, h: 80, style: 'vine' }],
         climbables: [],
         waterZones: [],
         collectibles: [],
         enemies: [],
         props: [],
         checkpoints: [],
-        portal: { x: -9999, y: -9999, nextLevel: 'level1' }
+        portal: { x: 480, y: -9999, nextLevel: 'level1' } /* skyclimb-clean-hud-v1 */
       };
     }
     return LEVELS.sky_climb;
@@ -309,14 +309,14 @@
   const SkyClimb = {
     active: false,
     altitude: 0,
-    mistY: 790,
+    mistY: 625,
     elderUsed: false,
     runCoins: 0,
     gadgets: [],      // { kind, x, y, r, cd, dir }
     coins: [],        // { x, y, taken }
     shots: [],        // { x, y, vx, vy, r }
     shotCd: 2.2,
-    highestPlatY: 740,
+    highestPlatY: 560,
     lastPlatX: 480,
     returnState: null, // { levelId, x, y, hp, mana }
     beltEl: null,
@@ -397,26 +397,26 @@
       closeArcadeModal();
       this.active = true;
       this.altitude = 0;
-      this.mistY = 794;
+      this.mistY = 625;
       this.elderUsed = false;
       this.runCoins = 0;
       this.gadgets = [];
       this.coins = [];
       this.shots = [];
       this.shotCd = 2.4;
-      this.highestPlatY = 740;
+      this.highestPlatY = 560;
       this.lastPlatX = 480;
       this.lastHudAlt = -1;
 
       // Build clean initial vertical stack
-      lv.platforms = [{ x: 0, y: 740, w: SKY_W, h: 60, style: 'vine', _skyFloor: true }];
+      lv.platforms = [{ x: 0, y: 560, w: SKY_W, h: 80, style: 'vine', _skyFloor: true }];
       for (let i = 0; i < 12; i++) this.spawnNextPlatform(lv.platforms);
 
       g.loadLevel('sky_climb');
       g.mode = 'playing';
       if (g.player) {
         g.player.x = 480;
-        g.player.y = 695;
+        g.player.y = 515;
         g.player.vx = 0;
         g.player.vy = 0;
         g.player.hp = g.player.maxHp;
@@ -426,7 +426,10 @@
       if (g.camera) { /* skyclimb-mobile-cam-v1 */
         const vh = g.viewH || 600;
         g.camera.x = Math.max(0, (SKY_W - (g.viewW || 960)) * 0.5);
-        g.camera.y = Math.max(0, SKY_H - vh);
+        g.camera.y = 0;
+      }
+      if (window.BiomeVariety && Array.isArray(window.BiomeVariety.runes)) {
+        window.BiomeVariety.runes.length = 0;
       }
       Flow.value = 0;
       showSkyHUD(g);
@@ -503,9 +506,9 @@
       const p = g.player;
       const plats = g.level.platforms || [];
       const vh = g.viewH || 600;
-      const camY = Math.max(0, SKY_H - vh);
+      const camY = 0;
       if (g.camera) g.camera.y = camY;
-      const triggerY = camY + Math.min(300, Math.round(vh * 0.44));
+      const triggerY = 270;
 
       // 1. Vertical Treadmill Shift whenever player climbs above upper-middle of viewport
       if (p.y < triggerY) {
@@ -513,7 +516,7 @@
         p.y = triggerY;
         this.altitude += dy / 16;
         this.highestPlatY += dy;
-        this.mistY = Math.min(820, this.mistY + dy * 0.72);
+        this.mistY = Math.min(640, this.mistY + dy * 0.72);
 
         for (let i = 0; i < plats.length; i++) plats[i].y += dy;
         for (let i = 0; i < this.gadgets.length; i++) this.gadgets[i].y += dy;
@@ -526,7 +529,7 @@
       // 2. Rising Twilight Mist (starts once player climbs above 18m)
       if (this.altitude > 18) {
         const mistSpeed = 16 + Math.min(44, this.altitude * 0.065);
-        this.mistY = Math.max(camY + Math.round(vh * 0.68), this.mistY - mistSpeed * dt);
+        this.mistY = Math.max(490, this.mistY - mistSpeed * dt);
       }
 
       // 3. Recycle off-bottom platforms & spawn fresh ones at the top
@@ -672,7 +675,7 @@
         const txt = document.getElementById('sc-alt-text');
         if (txt) {
           const band = this.getBand();
-          const compact = (document.body && document.body.classList.contains('is-touch')) || window.innerWidth < 760;
+          const compact = (document.body && document.body.classList.contains('is-touch')) || window.innerWidth < 760 || window.innerHeight < 500;
           txt.textContent = compact
             ? ('☁ ' + altInt + 'm • Best ' + Math.max(altInt, store.bestAltitude || 0) + 'm')
             : ('☁ ' + altInt + 'm  •  ' + band.name + '  •  Best: ' + Math.max(altInt, store.bestAltitude || 0) + 'm');
@@ -925,7 +928,8 @@
       '.sc-belt-slot:disabled { opacity: 0.4; cursor: default; }',
       '.sc-pick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }',
       '.sc-pick-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1.2px solid rgba(155, 130, 225, 0.45); background: #151036; color: #dceeff; font-size: 10.5px; font-weight: 800; cursor: pointer; }',
-      '.sc-pick-btn.sel { border-color: #7dff9b; background: #173d28; color: #eaffdc; }'
+      '.sc-pick-btn.sel { border-color: #7dff9b; background: #173d28; color: #eaffdc; }',
+      'body.in-sky-climb #quest-tracker { display: none !important; }'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -983,6 +987,7 @@
         if (liveGame) SkyClimb.finishClimb(liveGame, false);
       });
     }
+    if (document.body) document.body.classList.add('in-sky-climb');
     SkyClimb.hudEl.classList.add('visible'); /* skyclimb-mobile-hud-v1 */
 
     if (!SkyClimb.beltEl) {
@@ -1044,6 +1049,7 @@
   }
 
   function hideSkyHUD() {
+    if (document.body) document.body.classList.remove('in-sky-climb');
     if (SkyClimb.hudEl) SkyClimb.hudEl.classList.remove('visible');
     if (SkyClimb.beltEl) SkyClimb.beltEl.classList.remove('visible');
   }
@@ -1437,7 +1443,9 @@
 
     const origOver = window.BiomeVariety.drawOverlay;
     window.BiomeVariety.drawOverlay = function (g, ctx, w, h, t) {
-      if (origOver) origOver.call(this, g, ctx, w, h, t);
+      if (origOver && !(g && g.level && g.level.id === 'sky_climb')) {
+        origOver.call(this, g, ctx, w, h, t);
+      }
       Flow.drawOverlay(g, ctx);
     };
   }
