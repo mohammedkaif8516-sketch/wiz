@@ -106,7 +106,9 @@
     return 'nature';
   }
 
+  const PROFILE_CACHE = new Map(); /* audit-fix-v1 */
   function getSpeciesProfile(typeId) {
+    if (PROFILE_CACHE.has(typeId)) return PROFILE_CACHE.get(typeId);
     const h = hashStr(typeId);
     const mood = MOODS[h % MOODS.length];
     const charm = CHARMS_BY_MOOD[mood];
@@ -124,7 +126,9 @@
     if (typeof INGREDIENTS !== 'undefined' && !INGREDIENTS[favHerb]) {
       favHerb = 'glowmoss';
     }
-    return { mood: mood, charm: charm, favHerb: favHerb, family: getFamily(typeId) };
+    const prof = { mood: mood, charm: charm, favHerb: favHerb, family: getFamily(typeId) };
+    PROFILE_CACHE.set(typeId, prof);
+    return prof;
   }
 
   function resolveSynergy(activeDragon, wingmanDragon) {
@@ -803,36 +807,44 @@
     document.head.appendChild(st);
   }
 
+  let cachedSynPill = null;
+  let cachedElderPill = null;
+  let lastDbHudKey = '';
   function injectHudPills(g) {
-    ensureStyles();
     const bar = document.getElementById('buffs-bar');
     if (!bar || !g) return;
-
-    // Remove previous db pills before inserting fresh ones
-    bar.querySelectorAll('.db-hud-pill').forEach(function (el) { el.remove(); });
-
     const active = g.getActiveDragon ? g.getActiveDragon() : null;
     const wing = DB.getWingman(g);
     const syn = resolveSynergy(active, wing);
     DB.activeSynergy = syn;
-
-    if (syn) {
-      const sp = document.createElement('span');
-      sp.className = 'db-hud-pill';
-      sp.style.borderColor = syn.color;
-      sp.style.color = syn.color;
-      sp.title = syn.desc;
-      sp.textContent = '✦ ' + syn.name;
-      bar.appendChild(sp);
-    }
-
     const elder = DB.getBestElderDragon(g);
+    const nextKey = (syn ? syn.id : '') + '|' + (elder ? (DB.catchUsed ? 'U' : 'R') : '');
+    const synOk = syn ? (cachedSynPill && cachedSynPill.parentNode === bar) : (!cachedSynPill || !cachedSynPill.parentNode);
+    const eldOk = elder ? (cachedElderPill && cachedElderPill.parentNode === bar) : (!cachedElderPill || !cachedElderPill.parentNode);
+    if (nextKey === lastDbHudKey && synOk && eldOk) return;
+    lastDbHudKey = nextKey;
+    ensureStyles();
+    if (syn) {
+      if (!cachedSynPill) {
+        cachedSynPill = document.createElement('span');
+        cachedSynPill.className = 'db-hud-pill';
+      }
+      cachedSynPill.style.borderColor = syn.color;
+      cachedSynPill.style.color = syn.color;
+      cachedSynPill.title = syn.desc;
+      cachedSynPill.textContent = '✦ ' + syn.name;
+      if (cachedSynPill.parentNode !== bar) bar.appendChild(cachedSynPill);
+    } else if (cachedSynPill && cachedSynPill.parentNode) {
+      cachedSynPill.remove();
+    }
     if (elder) {
-      const ep = document.createElement('span');
-      ep.className = 'db-hud-pill' + (DB.catchUsed ? ' spent' : '');
-      ep.title = DB.catchUsed ? 'Elder Dragon Catch recharges at next checkpoint' : 'Elder Dragon Catch armed for pit or 3s water trap';
-      ep.textContent = DB.catchUsed ? '🐉○ Catch Used' : '🐉✓ Elder Catch';
-      bar.appendChild(ep);
+      if (!cachedElderPill) cachedElderPill = document.createElement('span');
+      cachedElderPill.className = 'db-hud-pill' + (DB.catchUsed ? ' spent' : '');
+      cachedElderPill.title = DB.catchUsed ? 'Elder Dragon Catch recharges at next checkpoint' : 'Elder Dragon Catch armed for pit or 3s water trap';
+      cachedElderPill.textContent = DB.catchUsed ? '🐉○ Catch Used' : '🐉✓ Elder Catch';
+      if (cachedElderPill.parentNode !== bar) bar.appendChild(cachedElderPill);
+    } else if (cachedElderPill && cachedElderPill.parentNode) {
+      cachedElderPill.remove();
     }
   }
 
@@ -872,16 +884,16 @@
         }
       }
 
-      // Enhance each Dragon card
+      // Enhance each Dragon card (O(1) ID map for 74+ dragons)
+      const dragonById = new Map();
+      (g.dragons || []).forEach(function (dr) { dragonById.set(dr.id, dr); });
       const cards = body.querySelectorAll('.grid-cards > .item-card');
       cards.forEach(function (card, idx) {
         if (card.dataset.dbDone) return;
         const compBtn = card.querySelector('[data-comp]');
         const feedBtn = card.querySelector('[data-feed]');
         const dId = (compBtn && compBtn.getAttribute('data-comp')) || (feedBtn && feedBtn.getAttribute('data-feed'));
-        const d = dId
-          ? (g.dragons || []).find(function (x) { return x.id === dId; })
-          : (g.dragons && g.dragons[idx]);
+        const d = dId ? dragonById.get(dId) : (g.dragons && g.dragons[idx]);
         if (!d) return;
         card.dataset.dbDone = '1';
 

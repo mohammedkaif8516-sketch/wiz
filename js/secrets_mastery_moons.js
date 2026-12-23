@@ -788,19 +788,29 @@
     document.head.appendChild(st);
   }
 
+  let cachedMoonPill = null;
+  let lastMoonPillKey = '';
   function injectMoonPill(g) {
-    ensureStyles();
     const bar = document.getElementById('buffs-bar');
     if (!bar) return;
-    bar.querySelectorAll('.sm-moon-pill').forEach(function (el) { el.remove(); });
-    if (!SM.activeMoon) return;
-    const sp = document.createElement('span');
-    sp.className = 'sm-moon-pill';
-    sp.style.borderColor = SM.activeMoon.color;
-    sp.style.color = SM.activeMoon.color;
-    sp.title = SM.activeMoon.desc;
-    sp.textContent = SM.activeMoon.icon + ' ' + SM.activeMoon.name;
-    bar.appendChild(sp);
+    const m = SM.activeMoon;
+    const nextKey = m ? m.id : '';
+    if (nextKey === lastMoonPillKey && ((nextKey && cachedMoonPill && cachedMoonPill.parentNode === bar) || (!nextKey && (!cachedMoonPill || !cachedMoonPill.parentNode)))) return;
+    lastMoonPillKey = nextKey;
+    ensureStyles();
+    if (!m) {
+      if (cachedMoonPill && cachedMoonPill.parentNode) cachedMoonPill.remove();
+      return;
+    }
+    if (!cachedMoonPill) {
+      cachedMoonPill = document.createElement('span');
+      cachedMoonPill.className = 'sm-moon-pill';
+    }
+    cachedMoonPill.style.borderColor = m.color;
+    cachedMoonPill.style.color = m.color;
+    cachedMoonPill.title = m.desc;
+    cachedMoonPill.textContent = m.icon + ' ' + m.name;
+    if (cachedMoonPill.parentNode !== bar) bar.appendChild(cachedMoonPill);
   }
 
   function ensureWardrobeModal() {
@@ -991,7 +1001,7 @@
   function injectMoonIntoLanternModal() {
     const modal = document.getElementById('realm-lantern-modal');
     const body = document.getElementById('rl-body');
-    if (!modal || !modal.classList.contains('active') || !body || !SM.activeMoon) return;
+    if (!modal || (!modal.classList.contains('visible') && !modal.classList.contains('active')) || !body || !SM.activeMoon) return; /* audit-fix-v1 */
     ensureStyles();
 
     let card = body.querySelector('.sm-lantern-moon');

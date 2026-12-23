@@ -530,9 +530,11 @@
         }
       }
 
-      // Collection codex cards ("Hatch Potion: X")
-      body.querySelectorAll('.item-card').forEach(function (card) {
+      // Collection codex cards ("Hatch Potion: X") — only scan when Collection tab is active /* audit-fix-v1 */
+      const colTab = document.getElementById('htab-collection');
+      if (!colTab || colTab.classList.contains('active')) body.querySelectorAll('.item-card').forEach(function (card) {
         if (card.dataset.pfCodexDone) return;
+        card.dataset.pfCodexDone = '1';
         const rows = card.querySelectorAll('div');
         for (let i = 0; i < rows.length; i++) {
           const el = rows[i];

@@ -158,32 +158,46 @@
     }
   }
 
+  /* audit-fix-v1 */
+  let rescueInfoCache = new Map();
+  let rescueInfoCacheSize = -1;
   // Returns { rescued: bool, levelId, levelName, bossName } for a Ch.2-15 ally
   function findAllyRescueInfo(ally) {
+    if (!ally) return { rescued: false, levelId: null, levelName: '', bossName: '' };
     const map = getRescuedMap();
+    const mapSize = Object.keys(map).length;
+    if (mapSize !== rescueInfoCacheSize) {
+      rescueInfoCache.clear();
+      rescueInfoCacheSize = mapSize;
+    }
+    if (rescueInfoCache.has(ally.id)) return rescueInfoCache.get(ally.id);
     const keys = Object.keys(map);
     for (let i = 0; i < keys.length; i++) {
       const lvlId = keys[i];
       const entry = map[lvlId];
       if (entry && (entry.id === ally.id || entry.ch === ally.ch)) {
         const lv = (typeof LEVELS !== 'undefined' && LEVELS[lvlId]) ? LEVELS[lvlId] : null;
-        return {
+        const resObj = {
           rescued: true,
           levelId: lvlId,
           levelName: (lv && lv.name) || lvlId,
           bossName: (lv && lv.miniBoss && lv.miniBoss.name) || 'Realm Guardian'
         };
+        rescueInfoCache.set(ally.id, resObj);
+        return resObj;
       }
     }
     // Not yet rescued — inspect chapter intro level boss for hint
     const introId = CHAPTER_INTRO_LEVEL[ally.ch];
     const introLv = (typeof LEVELS !== 'undefined' && introId && LEVELS[introId]) ? LEVELS[introId] : null;
-    return {
+    const missObj = {
       rescued: false,
       levelId: introId,
       levelName: (introLv && introLv.name) || ('Chapter ' + ally.ch),
       bossName: (introLv && introLv.miniBoss && introLv.miniBoss.name) || ('Chapter ' + ally.ch + ' Boss')
     };
+    rescueInfoCache.set(ally.id, missObj);
+    return missObj;
   }
 
   function countClearedChapters(g) {
@@ -1138,11 +1152,21 @@
   // -----------------------------------------------------------------------
   // 7. UPDATE LOOP (Runs ONLY on Level 1; Zero Overhead on Levels 2-67)
   // -----------------------------------------------------------------------
+  let hudPollCd = 0;
+  let flockPollCd = 0;
   function updateLivingVillage(g, dt) {
-    ensureHudButton(g);
+    hudPollCd -= dt;
+    if (hudPollCd <= 0) {
+      hudPollCd = 0.5;
+      ensureHudButton(g);
+    }
     if (!g || !g.level || g.level.id !== 'level1') return;
     expandLevel1(g.level);
-    syncDragonFlock(g);
+    flockPollCd -= dt;
+    if (flockPollCd <= 0) {
+      flockPollCd = 0.5;
+      syncDragonFlock(g);
+    }
     if (g.mode !== 'playing' || !g.player) return;
 
     const p = g.player;
