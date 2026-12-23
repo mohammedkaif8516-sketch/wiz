@@ -600,13 +600,25 @@
     if (typeof MutationObserver === 'undefined') return;
     const pBody = document.getElementById('potion-modal-body');
     const pOver = document.getElementById('potion-overlay');
+    /* freeze-fix-v1 */
+    let hRaf = 0, hObs = null;
+    function schedHerb() {
+      if (hRaf) return;
+      hRaf = requestAnimationFrame(function () {
+        hRaf = 0;
+        if (hObs) hObs.disconnect();
+        decorateHerbUI();
+        if (hObs && pBody) hObs.observe(pBody, { childList: true, subtree: true });
+      });
+    }
     if (pBody && !pBody.dataset.hvObs) {
       pBody.dataset.hvObs = '1';
-      new MutationObserver(decorateHerbUI).observe(pBody, { childList: true, subtree: true });
+      hObs = new MutationObserver(schedHerb);
+      hObs.observe(pBody, { childList: true, subtree: true });
     }
     if (pOver && !pOver.dataset.hvObs) {
       pOver.dataset.hvObs = '1';
-      new MutationObserver(decorateHerbUI).observe(pOver, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(schedHerb).observe(pOver, { attributes: true, attributeFilter: ['class'] });
     }
   }
 

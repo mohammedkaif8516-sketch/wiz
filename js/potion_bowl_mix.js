@@ -363,7 +363,8 @@
       const pid = btn.getAttribute('data-pb-check');
       const isChecked = state.selected.includes(pid);
       btn.classList.toggle('checked', isChecked);
-      btn.textContent = isChecked ? '✅ Added' : '☐ Mix';
+      const nextTxt = isChecked ? '✅ Added' : '☐ Mix';
+      if (btn.textContent !== nextTxt) btn.textContent = nextTxt; /* freeze-fix-v1 */
       btn.disabled = locked;
       const card = btn.closest('.item-card, .po-card, .potion-card');
       if (card) card.classList.toggle('pb-card-selected', isChecked);
@@ -651,15 +652,25 @@
     if (!body || !overlay || typeof MutationObserver === 'undefined') return;
     observerBound = true;
 
-    new MutationObserver(function () {
-      decorateSatchelCards();
-    }).observe(body, { childList: true, subtree: true });
+    let decRaf = 0;
+    let bodyObs = null;
+    function scheduleDecorate() {
+      if (decRaf) return;
+      decRaf = requestAnimationFrame(function () {
+        decRaf = 0;
+        if (bodyObs) bodyObs.disconnect();
+        decorateSatchelCards();
+        if (bodyObs) bodyObs.observe(body, { childList: true, subtree: true });
+      });
+    }
+    bodyObs = new MutationObserver(scheduleDecorate);
+    bodyObs.observe(body, { childList: true, subtree: true });
 
     new MutationObserver(function () {
       if (!overlay.classList.contains('active') && state.selected.length > 0) {
         resetBowl(true);
       } else if (overlay.classList.contains('active')) {
-        decorateSatchelCards();
+        scheduleDecorate();
       }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
   }

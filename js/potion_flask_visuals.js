@@ -557,24 +557,47 @@
 
     const pBody = document.getElementById('potion-modal-body');
     const pOver = document.getElementById('potion-overlay');
+    /* freeze-fix-v1 */
+    let pRaf = 0, pObs = null;
+    function schedPotion() {
+      if (pRaf) return;
+      pRaf = requestAnimationFrame(function () {
+        pRaf = 0;
+        if (pObs) pObs.disconnect();
+        decoratePotionModal();
+        if (pObs && pBody) pObs.observe(pBody, { childList: true, subtree: true });
+      });
+    }
     if (pBody && !pBody.dataset.pfObs) {
       pBody.dataset.pfObs = '1';
-      new MutationObserver(decoratePotionModal).observe(pBody, { childList: true, subtree: true });
+      pObs = new MutationObserver(schedPotion);
+      pObs.observe(pBody, { childList: true, subtree: true });
     }
     if (pOver && !pOver.dataset.pfObs) {
       pOver.dataset.pfObs = '1';
-      new MutationObserver(decoratePotionModal).observe(pOver, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(schedPotion).observe(pOver, { attributes: true, attributeFilter: ['class'] });
     }
 
     const hBody = document.getElementById('hatchery-modal-body');
     const hOver = document.getElementById('hatchery-overlay');
+    let hRaf = 0, hObs = null;
+    function schedHatch() {
+      if (hRaf) return;
+      hRaf = requestAnimationFrame(function () {
+        hRaf = 0;
+        if (hObs) hObs.disconnect();
+        decorateHatcheryModal();
+        if (hObs && hBody) hObs.observe(hBody, { childList: true, subtree: true });
+      });
+    }
     if (hBody && !hBody.dataset.pfObs) {
       hBody.dataset.pfObs = '1';
-      new MutationObserver(decorateHatcheryModal).observe(hBody, { childList: true, subtree: true });
+      hObs = new MutationObserver(schedHatch);
+      hObs.observe(hBody, { childList: true, subtree: true });
     }
     if (hOver && !hOver.dataset.pfObs) {
       hOver.dataset.pfObs = '1';
-      new MutationObserver(decorateHatcheryModal).observe(hOver, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(schedHatch).observe(hOver, { attributes: true, attributeFilter: ['class'] });
     }
   }
 
