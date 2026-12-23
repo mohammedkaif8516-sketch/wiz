@@ -423,9 +423,10 @@
         g.player.mana = g.player.maxMana;
         g.player.jumpsLeft = g.doubleJumpUnlocked ? 2 : 1;
       }
-      if (g.camera) {
+      if (g.camera) { /* skyclimb-mobile-cam-v1 */
+        const vh = g.viewH || 600;
         g.camera.x = Math.max(0, (SKY_W - (g.viewW || 960)) * 0.5);
-        g.camera.y = 0;
+        g.camera.y = Math.max(0, SKY_H - vh);
       }
       Flow.value = 0;
       showSkyHUD(g);
@@ -501,12 +502,15 @@
 
       const p = g.player;
       const plats = g.level.platforms || [];
-      if (g.camera) g.camera.y = 0;
+      const vh = g.viewH || 600;
+      const camY = Math.max(0, SKY_H - vh);
+      if (g.camera) g.camera.y = camY;
+      const triggerY = camY + Math.min(300, Math.round(vh * 0.44));
 
-      // 1. Vertical Treadmill Shift whenever player climbs above y = 300
-      if (p.y < 300) {
-        const dy = 300 - p.y;
-        p.y = 300;
+      // 1. Vertical Treadmill Shift whenever player climbs above upper-middle of viewport
+      if (p.y < triggerY) {
+        const dy = triggerY - p.y;
+        p.y = triggerY;
         this.altitude += dy / 16;
         this.highestPlatY += dy;
         this.mistY = Math.min(820, this.mistY + dy * 0.72);
@@ -522,7 +526,7 @@
       // 2. Rising Twilight Mist (starts once player climbs above 18m)
       if (this.altitude > 18) {
         const mistSpeed = 16 + Math.min(44, this.altitude * 0.065);
-        this.mistY = Math.max(540, this.mistY - mistSpeed * dt);
+        this.mistY = Math.max(camY + Math.round(vh * 0.68), this.mistY - mistSpeed * dt);
       }
 
       // 3. Recycle off-bottom platforms & spawn fresh ones at the top
@@ -598,7 +602,7 @@
           const fromLeft = Math.random() < 0.5;
           this.shots.push({
             x: fromLeft ? 10 : SKY_W - 10,
-            y: Math.max(110, Math.min(520, p.y - 60 + (Math.random() - 0.5) * 140)),
+            y: Math.max(camY + 48, Math.min(SKY_H - 120, p.y - 40 + (Math.random() - 0.5) * 120)),
             vx: (fromLeft ? 1 : -1) * (170 + Math.min(90, this.altitude * 0.12)),
             vy: 0,
             r: 8,
@@ -642,13 +646,13 @@
           // Lift wizard safely to the highest visible mid-screen platform
           let safePl = null;
           for (let i = 0; i < plats.length; i++) {
-            if (plats[i].y > 140 && plats[i].y < 520 && !plats[i]._skyGone) {
+            if (plats[i].y > camY + 60 && plats[i].y < SKY_H - 110 && !plats[i]._skyGone) {
               safePl = plats[i];
               break;
             }
           }
           p.x = safePl ? (safePl.x + safePl.w * 0.5) : 480;
-          p.y = safePl ? (safePl.y - 34) : 280;
+          p.y = safePl ? (safePl.y - 34) : Math.round(camY + vh * 0.45);
           p.vx = 0;
           p.vy = -340;
           p.invuln = 2.0;
@@ -668,7 +672,10 @@
         const txt = document.getElementById('sc-alt-text');
         if (txt) {
           const band = this.getBand();
-          txt.textContent = '☁ ' + altInt + 'm  •  ' + band.name + '  •  Best: ' + Math.max(altInt, store.bestAltitude || 0) + 'm';
+          const compact = (document.body && document.body.classList.contains('is-touch')) || window.innerWidth < 760;
+          txt.textContent = compact
+            ? ('☁ ' + altInt + 'm • Best ' + Math.max(altInt, store.bestAltitude || 0) + 'm')
+            : ('☁ ' + altInt + 'm  •  ' + band.name + '  •  Best: ' + Math.max(altInt, store.bestAltitude || 0) + 'm');
         }
       }
     },
@@ -908,9 +915,11 @@
       '#sc-top-hud { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 36; display: none; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: rgba(11, 8, 32, 0.9); border: 1.4px solid #7cf7ff; color: #eef9ff; font-size: 11px; font-weight: 800; font-family: var(--font-ui, "Trebuchet MS", sans-serif); }',
       '#sc-top-hud.visible { display: flex; }',
       '#sc-belt { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 36; display: none; gap: 6px; padding: 4px 8px; border-radius: 12px; background: rgba(11, 8, 32, 0.9); border: 1.3px solid #ffd54a; max-width: 92vw; flex-wrap: nowrap; overflow-x: auto; }',
-      'body.is-touch #sc-top-hud { top: 42px; padding: 3px 9px; font-size: 10px; }',
-      'body.is-touch #sc-belt { top: 74px; padding: 3px 6px; }',
-      'body.is-touch .sc-belt-slot { padding: 3px 6px; font-size: 9.5px; }',
+      'body.is-touch #sc-top-hud { padding: 2px 8px; gap: 6px; font-size: 9.5px; max-width: 94vw; white-space: nowrap; }',
+      'body.is-touch #sc-belt { padding: 2px 5px; gap: 4px; max-width: 94vw; border-radius: 10px; }',
+      'body.is-touch .sc-belt-slot { padding: 2px 6px; min-height: 24px; font-size: 9px; max-width: 118px; }',
+      'body.is-touch .sc-belt-slot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
+      '@media (max-height: 500px) { #sc-top-hud { padding: 2px 8px; gap: 6px; font-size: 9.5px; } #sc-belt { padding: 2px 5px; gap: 4px; } .sc-belt-slot { padding: 2px 6px; min-height: 24px; font-size: 9px; } }',
       '#sc-belt.visible { display: flex; }',
       '.sc-belt-slot { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1.2px solid #7cf7ff; background: #1a1442; color: #ffffff; font-size: 10.5px; font-weight: 800; cursor: pointer; touch-action: manipulation; }',
       '.sc-belt-slot:disabled { opacity: 0.4; cursor: default; }',
@@ -974,7 +983,7 @@
         if (liveGame) SkyClimb.finishClimb(liveGame, false);
       });
     }
-    SkyClimb.hudEl.classList.add('visible');
+    SkyClimb.hudEl.classList.add('visible'); /* skyclimb-mobile-hud-v1 */
 
     if (!SkyClimb.beltEl) {
       SkyClimb.beltEl = document.createElement('div');
@@ -982,6 +991,12 @@
       host.appendChild(SkyClimb.beltEl);
     }
     renderSkyBelt(g);
+    layoutSkyHUD();
+    if (!SkyClimb._resizeBound) {
+      SkyClimb._resizeBound = true;
+      window.addEventListener('resize', layoutSkyHUD);
+      window.addEventListener('orientationchange', function () { setTimeout(layoutSkyHUD, 120); });
+    }
   }
 
   function renderSkyBelt(g) {
@@ -1009,6 +1024,23 @@
         }
       });
     });
+  }
+
+  function layoutSkyHUD() {
+    if (!SkyClimb.hudEl || !SkyClimb.hudEl.classList.contains('visible')) return;
+    const gc = document.getElementById('game-container');
+    const hud = document.getElementById('hud');
+    let topY = 44;
+    if (gc && hud) {
+      const cRect = gc.getBoundingClientRect();
+      const hRect = hud.getBoundingClientRect();
+      topY = Math.max(36, Math.round(hRect.bottom - cRect.top) + 6);
+    }
+    SkyClimb.hudEl.style.top = topY + 'px';
+    if (SkyClimb.beltEl && SkyClimb.beltEl.classList.contains('visible')) {
+      const hudH = Math.round(SkyClimb.hudEl.getBoundingClientRect().height) || 26;
+      SkyClimb.beltEl.style.top = (topY + hudH + 4) + 'px';
+    }
   }
 
   function hideSkyHUD() {
