@@ -323,6 +323,11 @@
     hudEl: null,
     lastHudAlt: -1,
 
+    getFloorY(g) { /* skyclimb-adaptive-floor-v3 */
+      const vh = (g && g.viewH) || window.innerHeight || 600;
+      return Math.max(240, Math.min(540, Math.round(vh - 78)));
+    },
+
     getBand() {
       if (this.altitude >= 480) return { id: 3, name: 'Astral Zenith',    bg: '#100a2e', tint: '#ffd54a' };
       if (this.altitude >= 280) return { id: 2, name: 'Prism Mirage',     bg: '#1c0f38', tint: '#c77dff' };
@@ -397,26 +402,30 @@
       closeArcadeModal();
       this.active = true;
       this.altitude = 0;
-      this.mistY = 625;
+      const floorY = this.getFloorY(g);
+      this.floorY = floorY;
+      lv.height = floorY + 95;
+      lv.spawn = { x: 480, y: floorY - 42 };
+      this.mistY = floorY + 62;
       this.elderUsed = false;
       this.runCoins = 0;
       this.gadgets = [];
       this.coins = [];
       this.shots = [];
       this.shotCd = 2.4;
-      this.highestPlatY = 560;
+      this.highestPlatY = floorY;
       this.lastPlatX = 480;
       this.lastHudAlt = -1;
 
-      // Build clean initial vertical stack
-      lv.platforms = [{ x: 0, y: 560, w: SKY_W, h: 80, style: 'vine', _skyFloor: true }];
+      // Build clean initial vertical stack from visible floorY
+      lv.platforms = [{ x: 0, y: floorY, w: SKY_W, h: 90, style: 'vine', _skyFloor: true }];
       for (let i = 0; i < 12; i++) this.spawnNextPlatform(lv.platforms);
 
       g.loadLevel('sky_climb');
       g.mode = 'playing';
       if (g.player) {
         g.player.x = 480;
-        g.player.y = 515;
+        g.player.y = floorY - 42;
         g.player.vx = 0;
         g.player.vy = 0;
         g.player.hp = g.player.maxHp;
@@ -508,7 +517,8 @@
       const vh = g.viewH || 600;
       const camY = 0;
       if (g.camera) g.camera.y = camY;
-      const triggerY = 270;
+      const floorY = this.floorY || this.getFloorY(g);
+      const triggerY = Math.max(120, Math.round(floorY * 0.48));
 
       // 1. Vertical Treadmill Shift whenever player climbs above upper-middle of viewport
       if (p.y < triggerY) {
@@ -516,7 +526,7 @@
         p.y = triggerY;
         this.altitude += dy / 16;
         this.highestPlatY += dy;
-        this.mistY = Math.min(640, this.mistY + dy * 0.72);
+        this.mistY = Math.min(floorY + 75, this.mistY + dy * 0.72);
 
         for (let i = 0; i < plats.length; i++) plats[i].y += dy;
         for (let i = 0; i < this.gadgets.length; i++) this.gadgets[i].y += dy;
@@ -529,7 +539,7 @@
       // 2. Rising Twilight Mist (starts once player climbs above 18m)
       if (this.altitude > 18) {
         const mistSpeed = 16 + Math.min(44, this.altitude * 0.065);
-        this.mistY = Math.max(490, this.mistY - mistSpeed * dt);
+        this.mistY = Math.max(floorY - 22, this.mistY - mistSpeed * dt);
       }
 
       // 3. Recycle off-bottom platforms & spawn fresh ones at the top
@@ -542,7 +552,7 @@
             pl.y = 2600; // Hide smoothly below world
           }
         }
-        if (pl.y > SKY_H + 55) {
+        if (pl.y > floorY + 95) {
           plats.splice(i, 1);
         }
       }
@@ -553,7 +563,7 @@
       // 4. Update & trigger aerial gadgets
       for (let i = this.gadgets.length - 1; i >= 0; i--) {
         const gd = this.gadgets[i];
-        if (gd.y > SKY_H + 60) { this.gadgets.splice(i, 1); continue; }
+        if (gd.y > floorY + 95) { this.gadgets.splice(i, 1); continue; }
         if (gd.cd > 0) gd.cd = Math.max(0, gd.cd - dt);
         const dist = Math.hypot(p.x - gd.x, (p.y - 22) - gd.y);
 
@@ -586,7 +596,7 @@
       // 5. Sky Coins
       for (let i = this.coins.length - 1; i >= 0; i--) {
         const c = this.coins[i];
-        if (c.y > SKY_H + 40 || c.taken) { this.coins.splice(i, 1); continue; }
+        if (c.y > floorY + 80 || c.taken) { this.coins.splice(i, 1); continue; }
         if (Math.hypot(p.x - c.x, (p.y - 22) - c.y) < 34) {
           c.taken = true;
           const mult = Flow.getTier() === 3 ? 2 : 1;
@@ -605,7 +615,7 @@
           const fromLeft = Math.random() < 0.5;
           this.shots.push({
             x: fromLeft ? 10 : SKY_W - 10,
-            y: Math.max(camY + 48, Math.min(SKY_H - 120, p.y - 40 + (Math.random() - 0.5) * 120)),
+            y: Math.max(70, Math.min(floorY - 50, p.y - 30 + (Math.random() - 0.5) * 90)),
             vx: (fromLeft ? 1 : -1) * (170 + Math.min(90, this.altitude * 0.12)),
             vy: 0,
             r: 8,
@@ -641,7 +651,7 @@
       }
 
       // 7. Falling into Twilight Mist -> Elder Catch (1x) or Clean Run End
-      if (p.y >= this.mistY - 6 || p.y > SKY_H - 12) {
+      if (p.y >= this.mistY - 6 || p.y > floorY + 75) {
         const hasElder = (window.DragonBuilds && window.DragonBuilds.getBestElderDragon && window.DragonBuilds.getBestElderDragon(g)) ||
           (Array.isArray(g.dragons) && g.dragons.find(function (d) { return (d.stage || 0) >= 3; }));
         if (hasElder && !this.elderUsed) {
@@ -649,13 +659,13 @@
           // Lift wizard safely to the highest visible mid-screen platform
           let safePl = null;
           for (let i = 0; i < plats.length; i++) {
-            if (plats[i].y > camY + 60 && plats[i].y < SKY_H - 110 && !plats[i]._skyGone) {
+            if (plats[i].y > 70 && plats[i].y < floorY - 30 && !plats[i]._skyGone) {
               safePl = plats[i];
               break;
             }
           }
           p.x = safePl ? (safePl.x + safePl.w * 0.5) : 480;
-          p.y = safePl ? (safePl.y - 34) : Math.round(camY + vh * 0.45);
+          p.y = safePl ? (safePl.y - 34) : Math.round(floorY * 0.5);
           p.vx = 0;
           p.vy = -340;
           p.invuln = 2.0;
