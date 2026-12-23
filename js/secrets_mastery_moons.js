@@ -175,7 +175,7 @@
     },
 
     awardStar(g, id, field, label) {
-      if (!id) return false;
+      if (!id || id === 'sky_climb') return false; /* int-hardening-v1 */
       if (!store.stars[id]) store.stars[id] = { c: false, s: false, u: false };
       if (store.stars[id][field]) return false;
       store.stars[id][field] = true;
@@ -231,8 +231,8 @@
         this.activeAlcove = null;
       }
 
-      // Roll Rotating Moon Phase on Levels 2-67 (Level 1 stays calm)
-      if (g.level.id === 'level1') {
+      // Roll Rotating Moon Phase on Levels 2-67 (Level 1 & Sky-Climb stay calm)
+      if (g.level.id === 'level1' || g.level.id === 'sky_climb') {
         this.activeMoon = null;
       } else {
         store.moonCounter = (store.moonCounter || 0) + 1;
@@ -361,7 +361,7 @@
     update(g, dt) {
       if (!g || !g.level) return;
       if (this.levelId !== g.level.id) this.onLevelLoaded(g);
-      if (g.mode !== 'playing' || !g.player) return;
+      if (g.level.id === 'sky_climb' || g.mode !== 'playing' || !g.player) return;
 
       const p = g.player;
       const alc = this.activeAlcove;
@@ -1161,7 +1161,10 @@
 
   // Reset Save cleanup
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'btn-reset-save' && liveGame && liveGame.resetConfirmArmed) {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-reset-save');
+    if (btn && liveGame && liveGame.resetConfirmArmed) {
+      store.openedSecrets = {}; store.stars = {}; store.wardrobe = 'classic';
+      store.lumiSkin = 'default'; store.moonCounter = 0;
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     }
   }, true);

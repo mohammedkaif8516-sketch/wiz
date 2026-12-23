@@ -910,6 +910,7 @@
       '  font-size: 10.5px; font-weight: 800; cursor: pointer; touch-action: manipulation;',
       '  white-space: nowrap; flex-shrink: 0;',
       '}',
+      'body.is-touch #btn-spellbook-chip { padding: 3px 7px; min-height: 26px; font-size: 9.5px; }', /* int-hardening-v1 */
       '#btn-spellbook-chip.has-upg::after {',
       '  content: ""; position: absolute; top: -3px; right: -3px;',
       '  width: 8px; height: 8px; border-radius: 50%; background: #7dff9b; border: 1.5px solid #09061a;',
@@ -1315,7 +1316,9 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'btn-reset-save' && liveGame && liveGame.resetConfirmArmed) {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-reset-save');
+    if (btn && liveGame && liveGame.resetConfirmArmed) {
+      SB.tiers = { lightBolt: 1, fireBurst: 1, frostShield: 1, vineGrab: 1 };
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     }
   }, true);

@@ -82,6 +82,8 @@
     launchCd: 0,
     trailCd: 0,
     lastLevelId: null,
+    hudY: 88,
+    hudMeasureCd: 0, /* int-hardening-v1 */
 
     getTier() {
       if (this.value >= 75) return 3;
@@ -141,6 +143,18 @@
       if (g.mode !== 'playing' || !g.player) return;
 
       if (this.chimeCd > 0) this.chimeCd = Math.max(0, this.chimeCd - dt);
+      this.hudMeasureCd -= dt;
+      if (this.hudMeasureCd <= 0) {
+        this.hudMeasureCd = 0.5;
+        const bb = document.getElementById('buffs-bar');
+        const gc = document.getElementById('game-container');
+        if (bb && gc) {
+          const bRect = bb.getBoundingClientRect();
+          const cRect = gc.getBoundingClientRect();
+          const relBot = Math.round(bRect.bottom - cRect.top);
+          this.hudY = Math.max(82, Math.min(150, relBot + 6));
+        }
+      }
       if (this.launchCd > 0) this.launchCd = Math.max(0, this.launchCd - dt);
 
       // Gentle decay after 6.5s idle
@@ -230,7 +244,7 @@
       const tier = this.getTier();
       const frac = Math.max(0, Math.min(1, this.value / 100));
       const x = 14;
-      const y = 78;
+      const y = this.hudY || 88;
       const w = 136;
       const h = 18;
       const col = tier === 3 ? '#ffd54a' : (tier === 2 ? '#7cf7ff' : '#b8b2e6');
@@ -728,6 +742,14 @@
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
+      // Crisp Sky-Tower side walls (frames 960px vertical shaft on wide desktop screens)
+      ctx.strokeStyle = 'rgba(124, 247, 255, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(1.5, 0); ctx.lineTo(1.5, SKY_H);
+      ctx.moveTo(SKY_W - 1.5, 0); ctx.lineTo(SKY_W - 1.5, SKY_H);
+      ctx.stroke();
+
       // Draw Rising Twilight Mist Floor
       ctx.fillStyle = 'rgba(34, 16, 66, 0.78)';
       ctx.fillRect(0, this.mistY, SKY_W, SKY_H - this.mistY + 60);
@@ -885,7 +907,10 @@
       '.pc-stamp { align-self: flex-end; padding: 2px 7px; border: 1px solid #ffd54a; border-radius: 5px; font-size: 9.5px; font-weight: 800; color: #ffd54a; background: rgba(40, 28, 74, 0.9); }',
       '#sc-top-hud { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); z-index: 36; display: none; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px; background: rgba(11, 8, 32, 0.9); border: 1.4px solid #7cf7ff; color: #eef9ff; font-size: 11px; font-weight: 800; font-family: var(--font-ui, "Trebuchet MS", sans-serif); }',
       '#sc-top-hud.visible { display: flex; }',
-      '#sc-belt { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 36; display: none; gap: 6px; padding: 5px 8px; border-radius: 12px; background: rgba(11, 8, 32, 0.9); border: 1.3px solid #ffd54a; }',
+      '#sc-belt { position: absolute; top: 82px; left: 50%; transform: translateX(-50%); z-index: 36; display: none; gap: 6px; padding: 4px 8px; border-radius: 12px; background: rgba(11, 8, 32, 0.9); border: 1.3px solid #ffd54a; max-width: 92vw; flex-wrap: nowrap; overflow-x: auto; }',
+      'body.is-touch #sc-top-hud { top: 42px; padding: 3px 9px; font-size: 10px; }',
+      'body.is-touch #sc-belt { top: 74px; padding: 3px 6px; }',
+      'body.is-touch .sc-belt-slot { padding: 3px 6px; font-size: 9.5px; }',
       '#sc-belt.visible { display: flex; }',
       '.sc-belt-slot { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1.2px solid #7cf7ff; background: #1a1442; color: #ffffff; font-size: 10.5px; font-weight: 800; cursor: pointer; touch-action: manipulation; }',
       '.sc-belt-slot:disabled { opacity: 0.4; cursor: default; }',
@@ -1211,6 +1236,21 @@
   ensureSkyLevel();
 
   if (typeof Game !== 'undefined' && Game.prototype) {
+    const origLoadLevel = Game.prototype.loadLevel;
+    if (typeof origLoadLevel === 'function') {
+      Game.prototype.loadLevel = function (id) {
+        if (id === 'sky_climb' && !SkyClimb.active) {
+          return origLoadLevel.call(this, 'level1');
+        }
+        if (id !== 'sky_climb' && SkyClimb.active) {
+          SkyClimb.active = false;
+          SkyClimb.returnState = null;
+          hideSkyHUD();
+        }
+        return origLoadLevel.apply(this, arguments);
+      };
+    }
+
     const origUpdate = Game.prototype.update;
     Game.prototype.update = function (rawDt) {
       liveGame = this;
@@ -1372,7 +1412,10 @@
 
   // Reset Save Data cleanup
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'btn-reset-save' && liveGame && liveGame.resetConfirmArmed) {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-reset-save');
+    if (btn && liveGame && liveGame.resetConfirmArmed) {
+      store.bestAltitude = 0; store.claimedMilestones = []; store.bestFlow = 0;
+      store.cloudstrider = false; store.beltPotions = [];
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     }
   }, true);

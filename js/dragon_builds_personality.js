@@ -539,13 +539,20 @@
         return;
       }
 
-      // 3. Apply Wingman Resonance Passive Bonuses
+      // 3. Apply Wingman Resonance Passive Bonuses (Zero-alloc memoized lookup) /* int-hardening-v1 */
       const activeDr = g.getActiveDragon ? g.getActiveDragon() : null;
-      const wingDr = this.getWingman(g);
-      const syn = resolveSynergy(activeDr, wingDr);
-      if ((this.activeSynergy && this.activeSynergy.id) !== (syn && syn.id)) {
-        this.activeSynergy = syn;
-        injectHudPills(g);
+      const synKey = (activeDr ? (activeDr.id + ':' + activeDr.type) : '') + '|' + (store.wingmanId || '') + '|' + (g.dragons ? g.dragons.length : 0);
+      let syn = this.activeSynergy;
+      if (this._synCacheKey !== synKey) {
+        this._synCacheKey = synKey;
+        const wingDr = this.getWingman(g);
+        syn = resolveSynergy(activeDr, wingDr);
+        if ((this.activeSynergy && this.activeSynergy.id) !== (syn && syn.id)) {
+          this.activeSynergy = syn;
+          injectHudPills(g);
+        } else {
+          this.activeSynergy = syn;
+        }
       }
 
       if (syn) {
@@ -1085,7 +1092,10 @@
 
   // Reset Save cleanup
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'btn-reset-save' && liveGame && liveGame.resetConfirmArmed) {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-reset-save');
+    if (btn && liveGame && liveGame.resetConfirmArmed) {
+      store.wingmanId = null; store.favFeeds = {}; store.charmOff = {}; store.bubblesOn = true;
+      DB._synCacheKey = ''; DB.activeSynergy = null;
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
     }
   }, true);

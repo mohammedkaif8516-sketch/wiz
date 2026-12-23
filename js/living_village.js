@@ -951,11 +951,13 @@
         else openRescuedRoster(liveGame);
       });
     }
+    /* int-hardening-v1 */
     const cnt = countRescuedTotal(g);
-    const key = String(cnt);
+    const compact = (document.body && document.body.classList.contains('is-touch')) || window.innerWidth < 860;
+    const key = cnt + (compact ? ':C' : ':W');
     if (hudBadgeKey !== key) {
       hudBadgeKey = key;
-      btn.textContent = 'NPCs Rescued (' + cnt + '/15)';
+      btn.textContent = (compact ? 'Allies (' : 'NPCs Rescued (') + cnt + '/15)';
     }
   }
 
@@ -1750,7 +1752,10 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.target && e.target.id === 'btn-reset-save' && liveGame && liveGame.resetConfirmArmed) {
+    const btn = e.target && e.target.closest && e.target.closest('#btn-reset-save');
+    if (btn && liveGame && liveGame.resetConfirmArmed) {
+      persist.skyIdx = 0; persist.bazaarSeed = 1; persist.bazaarBought = {};
+      persist.claimedChapters = []; persist.peakBurst = 0;
       try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
     }
   }, true);
