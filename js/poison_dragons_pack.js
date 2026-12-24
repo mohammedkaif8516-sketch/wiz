@@ -65,11 +65,11 @@
   // -----------------------------------------------------------------------
   // 2. REGISTER 8 NEW POISON DRAGONS
   // -----------------------------------------------------------------------
-  Object.assign(DRAGON_TYPES, {
+    Object.assign(DRAGON_TYPES, {
     mirefang: {
       id: 'mirefang', name: 'Mirefang', title: 'Swamp Viper Dragon', role: 'offensive',
       color: '#3eb857', belly: '#b7f5a6', horn: 'curved', pattern: 'spots',
-      hatchPotion: 'bogVenomBrew', eggGold: 26, eggDiamonds: 1,
+      hatchPotion: 'bogVenomBrew', eggGold: 234, eggDiamonds: 4,
       fireRate: 2.0, strikeDmg: 6,
       abilityName: 'Bog Rot [Poison]',
       abilityDesc: 'Stacking swamp rot slows & melts bosses! [X] Mire Deluge +1 Heart.'
@@ -77,7 +77,7 @@
     cinderbile: {
       id: 'cinderbile', name: 'Cinderbile', title: 'Acidic Magma Dragon', role: 'offensive',
       color: '#9be32f', belly: '#f4ff9c', horn: 'bolt', pattern: 'zigzags',
-      hatchPotion: 'acidBileTonic', eggGold: 38, eggDiamonds: 2,
+      hatchPotion: 'acidBileTonic', eggGold: 342, eggDiamonds: 7,
       fireRate: 1.75, strikeDmg: 8,
       abilityName: 'Boiling Acid [Poison]',
       abilityDesc: 'Rapid sizzling acid ticks melt large HP pools! [X] 6 piercing arcs.'
@@ -85,7 +85,7 @@
     frostblight: {
       id: 'frostblight', name: 'Frostblight', title: 'Rime-Toxin Dragon', role: 'offensive',
       color: '#2fe0a5', belly: '#c8fff0', horn: 'crystal', pattern: 'facets',
-      hatchPotion: 'rimeVenomDraft', eggGold: 48, eggDiamonds: 2,
+      hatchPotion: 'rimeVenomDraft', eggGold: 432, eggDiamonds: 7,
       fireRate: 1.7, strikeDmg: 9,
       abilityName: 'Cryo-Venom [Poison]',
       abilityDesc: 'Chilling teal-green fumes slow & drain foes! [X] Freeze + Shield.'
@@ -93,7 +93,7 @@
     galetoxin: {
       id: 'galetoxin', name: 'Galetoxin', title: 'Miasma Gale Dragon', role: 'offensive',
       color: '#72d64b', belly: '#e4ffbf', horn: 'crescent', pattern: 'swirls',
-      hatchPotion: 'miasmaMistBrew', eggGold: 60, eggDiamonds: 3,
+      hatchPotion: 'miasmaMistBrew', eggGold: 540, eggDiamonds: 11,
       fireRate: 1.5, strikeDmg: 10,
       abilityName: 'Spreading Miasma [Poison]',
       abilityDesc: 'Toxic fume clouds splash nearby enemies! [X] 8 homing gusts + Speed.'
@@ -101,7 +101,7 @@
     scorchtoxin: {
       id: 'scorchtoxin', name: 'Scorchtoxin', title: 'Sulfur Plague Dragon', role: 'offensive',
       color: '#b8e82a', belly: '#fff8b8', horn: 'curved', pattern: 'spots',
-      hatchPotion: 'sulfurPlagueElixir', eggGold: 85, eggDiamonds: 4,
+      hatchPotion: 'sulfurPlagueElixir', eggGold: 765, eggDiamonds: 14,
       fireRate: 1.55, strikeDmg: 13,
       abilityName: 'Sulfur Corrosion [Poison]',
       abilityDesc: 'Every 3rd tick erupts in a Corrosive Pop burst! [X] 8 orbs + 3s Stun.'
@@ -109,7 +109,7 @@
     voidvenom: {
       id: 'voidvenom', name: 'Voidvenom', title: 'Abyssal Blight Dragon', role: 'offensive',
       color: '#52f27a', belly: '#d2ffde', horn: 'crescent', pattern: 'moons',
-      hatchPotion: 'voidBlightDraught', eggGold: 115, eggDiamonds: 5,
+      hatchPotion: 'voidBlightDraught', eggGold: 1035, eggDiamonds: 18,
       fireRate: 1.35, strikeDmg: 16,
       abilityName: 'Siphon Toxin [Poison]',
       abilityDesc: 'Drains boss HP & restores +4 Mana every tick! [X] 10 homing shards.'
@@ -117,7 +117,7 @@
     plaguefang: {
       id: 'plaguefang', name: 'Plaguefang', title: 'Dread Hydra Dragon', role: 'offensive',
       color: '#2ec963', belly: '#a9ffbd', horn: 'antler', pattern: 'zigzags',
-      hatchPotion: 'hydraIchors', eggGold: 160, eggDiamonds: 7,
+      hatchPotion: 'hydraIchors', eggGold: 1440, eggDiamonds: 25,
       fireRate: 1.25, strikeDmg: 22,
       abilityName: 'Hydra Venom [Poison]',
       abilityDesc: 'Stacks up to 8x lethal venom melting bosses fast! [X] 12 fangs +3 Hearts.'
@@ -125,7 +125,7 @@
     viridion: {
       id: 'viridion', name: 'Viridion', title: 'Plague Sovereign', role: 'offensive',
       color: '#4dff77', belly: '#eeffd6', horn: 'crown', pattern: 'filigree',
-      hatchPotion: 'sovereignVenomElixir', eggGold: 0, eggDiamonds: 14,
+      hatchPotion: 'sovereignVenomElixir', eggGold: 0, eggDiamonds: 49,
       fireRate: 1.0, strikeDmg: 38,
       abilityName: 'Sovereign Meltdown [Legendary]',
       abilityDesc: 'Up to 10x stacks + Toxic Rupture bursts! [X] 16 beams + Full Mana + Stun.'
